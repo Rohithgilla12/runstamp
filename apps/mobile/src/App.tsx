@@ -1,5 +1,5 @@
-import React from 'react';
-import { View, ActivityIndicator } from 'react-native';
+import React, { useEffect } from 'react';
+import * as SplashScreen from 'expo-splash-screen';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { NavigationContainer, type Theme as NavTheme, DefaultTheme, DarkTheme } from '@react-navigation/native';
@@ -15,6 +15,10 @@ import { enableFreeze } from 'react-native-screens';
 // Must be called BEFORE any screen mounts, so this lives at module scope
 // rather than inside the App component.
 enableFreeze(true);
+
+// Keep the native splash up until fonts load and auth resolves, so launch goes
+// straight from the stamp to the first real screen.
+SplashScreen.preventAutoHideAsync();
 import { AppStateProvider, useAppState } from './state/AppState';
 import { AuthProvider, useAuth } from './state/AuthContext';
 import { AccountProvider } from './state/useAccount';
@@ -29,13 +33,7 @@ import { OnboardingScreen } from './screens/OnboardingScreen';
 
 export default function App() {
   const fontsLoaded = useAppFonts();
-  if (!fontsLoaded) {
-    return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#f3ede2' }}>
-        <ActivityIndicator color="#e85d2f" />
-      </View>
-    );
-  }
+  if (!fontsLoaded) return null;
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
@@ -75,18 +73,16 @@ function Shell() {
     }
   };
 
-  const showSplash = status === 'loading';
+  const ready = status !== 'loading';
+  useEffect(() => {
+    if (ready) SplashScreen.hideAsync();
+  }, [ready]);
   const showOnboarding = status === 'signed-out' || (status === 'signed-in' && !hasOnboarded);
   const showApp = status === 'signed-in' && hasOnboarded;
 
   return (
     <ThemeCtx.Provider value={{ dark, accent, units }}>
       <StatusBar style={dark ? 'light' : 'dark'} />
-      {showSplash && (
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.paper }}>
-          <ActivityIndicator color={palette.accent} />
-        </View>
-      )}
       {showOnboarding && <OnboardingScreen />}
       {showApp && (
         <NavigationContainer theme={navTheme}>

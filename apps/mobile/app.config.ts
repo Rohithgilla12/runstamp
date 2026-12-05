@@ -42,11 +42,6 @@ const config: ExpoConfig = {
     policy: 'appVersion'
   },
   icon: './assets/icon.png',
-  splash: {
-    image: './assets/splash-icon.png',
-    backgroundColor: '#f3ede2',
-    resizeMode: 'contain'
-  },
   assetBundlePatterns: ['**/*'],
   ios: {
     supportsTablet: false,
@@ -137,6 +132,21 @@ const config: ExpoConfig = {
   },
   plugins: [
     'expo-font',
+    // The app-icon stamp on paper. Regenerate the art with
+    // `python3 scripts/make-splash.py`; App.tsx holds it until fonts and
+    // auth are ready.
+    [
+      'expo-splash-screen',
+      {
+        image: './assets/splash-icon.png',
+        imageWidth: 200,
+        resizeMode: 'contain',
+        // No dark variant: dark mode is an in-app setting (default light)
+        // that the native splash can't read, so paper avoids a dark-to-light
+        // flash for most users.
+        backgroundColor: '#f3ede2'
+      }
+    ],
     [
       'expo-media-library',
       {
