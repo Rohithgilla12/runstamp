@@ -1,10 +1,9 @@
 // mapTiles — slippy-map tile math + URL builder + RN prefetch helper.
 //
-// We pull raster tiles from CartoCDN's `light_nolabels` style (Positron
-// without place labels): black-ink lines on a near-white backdrop, exactly
-// the paper-and-ink aesthetic the rest of the app is going for. Free for
-// low-volume use, no API key required. Attribution mandatory and rendered
-// inside RouteMap's corner overlay.
+// Raster tiles come from Esri's Light Gray and Dark Gray Canvas basemaps:
+// quiet grey streets with no labels, close to the paper-and-ink look. CARTO
+// was the source until it started requiring an API key on every request.
+// Attribution is mandatory and rendered inside RouteMap's corner overlay.
 //
 // All math is Web Mercator at the standard 256px tile size — same projection
 // every slippy-map server speaks. Polyline projection in RouteMap.tsx uses
@@ -14,14 +13,10 @@
 import { Image } from 'react-native';
 
 export const TILE_SIZE = 256;
-export const TILE_ATTRIBUTION = '© CARTO · © OpenStreetMap';
+export const TILE_ATTRIBUTION = '© Esri · © OpenStreetMap';
 
-// CartoCDN ships five raster styles that map cleanly to the brand vocabulary
-// here. `light_nolabels` is the default — paper-and-ink, no place names so
-// the route is the only thing the eye lands on. The labelled and dark
-// variants are there for runners who want orientation or a moody look.
-// Voyager has a touch of map colour without going full default-OSM
-// chaotic-rainbow.
+// The keys are persisted server-side as `uiTileStyle`, so the old CARTO names
+// stay valid and map onto the two Esri canvases.
 export type TileStyle =
   | 'light_nolabels'
   | 'light_all'
@@ -32,12 +27,17 @@ export type TileStyle =
 export const DEFAULT_TILE_STYLE: TileStyle = 'light_nolabels';
 
 export const TILE_STYLES: ReadonlyArray<{ key: TileStyle; label: string; sub: string }> = [
-  { key: 'light_nolabels',   label: 'Paper',          sub: 'No labels · default' },
-  { key: 'light_all',        label: 'Paper · labels', sub: 'With street names' },
-  { key: 'voyager_nolabels', label: 'Voyager',        sub: 'Subtle colour' },
-  { key: 'dark_nolabels',    label: 'Ink',            sub: 'No labels' },
-  { key: 'dark_all',         label: 'Ink · labels',   sub: 'Dark with names' },
+  { key: 'light_nolabels', label: 'Paper', sub: 'Light grey · default' },
+  { key: 'dark_nolabels',  label: 'Ink',   sub: 'Dark grey' },
 ];
+
+const ESRI_SERVICE: Record<TileStyle, string> = {
+  light_nolabels: 'World_Light_Gray_Base',
+  light_all: 'World_Light_Gray_Base',
+  voyager_nolabels: 'World_Light_Gray_Base',
+  dark_nolabels: 'World_Dark_Gray_Base',
+  dark_all: 'World_Dark_Gray_Base',
+};
 
 export interface BBox {
   minLat: number;
@@ -60,7 +60,7 @@ export function latToTile(lat: number, z: number): number {
 // Picks the highest zoom where the route's bbox fits comfortably (≤ 92% of
 // the canvas) on both axes. 92% leaves a touch of margin so the polyline
 // markers (start dot, end dot) aren't kissing the canvas edge.
-export function pickZoom(bbox: BBox, canvasW: number, canvasH: number, maxZ = 17): number {
+export function pickZoom(bbox: BBox, canvasW: number, canvasH: number, maxZ = 16): number {
   for (let z = maxZ; z >= 1; z--) {
     const tx0 = lngToTile(bbox.minLng, z);
     const tx1 = lngToTile(bbox.maxLng, z);
@@ -75,11 +75,8 @@ export function pickZoom(bbox: BBox, canvasW: number, canvasH: number, maxZ = 17
   return 1;
 }
 
-// CartoCDN has 4 fastly subdomains (a/b/c/d) for tile distribution. We pick
-// deterministically off (x + y) so consecutive tiles spread across servers.
 export function tileUrl(z: number, x: number, y: number, style: TileStyle = DEFAULT_TILE_STYLE): string {
-  const sub = ['a', 'b', 'c', 'd'][Math.abs(x + y) % 4];
-  return `https://cartodb-basemaps-${sub}.global.ssl.fastly.net/${style}/${z}/${x}/${y}.png`;
+  return `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/${ESRI_SERVICE[style]}/MapServer/tile/${z}/${y}/${x}`;
 }
 
 // Computes the canvas (px) coordinates for a raw lat/lng under a given zoom

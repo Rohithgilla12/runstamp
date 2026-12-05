@@ -824,9 +824,8 @@ const description = "View this run on Runstamp.";
     let mapBounds = null;
     let currentTileIndex = 0;
     const TILE_STYLES = [
-      { name: "VOYAGER MAP", url: "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png" },
-      { name: "DARK MAP",    url: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png" },
-      { name: "LIGHT MAP",   url: "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png" }
+      { name: "LIGHT MAP", url: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}" },
+      { name: "DARK MAP",  url: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}" }
     ];
     let tileLayerInstance = null;
     let currentMapMode = 0;
@@ -839,7 +838,7 @@ const description = "View this run on Runstamp.";
       currentTileIndex = (currentTileIndex + 1) % TILE_STYLES.length;
       const style = TILE_STYLES[currentTileIndex];
       if (tileLayerInstance) mapInstance.removeLayer(tileLayerInstance);
-      tileLayerInstance = window.L.tileLayer(style.url, { attribution: '&copy; OpenStreetMap &copy; CARTO', maxZoom: 20 }).addTo(mapInstance);
+      tileLayerInstance = window.L.tileLayer(style.url, { attribution: 'Tiles &copy; Esri &mdash; &copy; OpenStreetMap contributors', maxZoom: 16 }).addTo(mapInstance);
       const btn = document.getElementById("map-style-btn");
       if (btn) btn.textContent = TILE_STYLES[(currentTileIndex + 1) % TILE_STYLES.length].name;
       const count = document.getElementById("run-map-count");
@@ -988,8 +987,8 @@ const description = "View this run on Runstamp.";
           mapInstance = map;
 
           tileLayerInstance = window.L.tileLayer(TILE_STYLES[0].url, {
-              attribution: '&copy; OpenStreetMap &copy; CARTO',
-              maxZoom: 20
+              attribution: 'Tiles &copy; Esri &mdash; &copy; OpenStreetMap contributors',
+              maxZoom: 16
           }).addTo(map);
 
           const bounds = window.L.latLngBounds();

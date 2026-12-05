@@ -45,7 +45,7 @@ interface Props {
    * where the final frame is what matters.
    */
   animate?: boolean;
-  /** Draw the CARTO basemap tiles behind the route. Defaults to true when
+  /** Draw the basemap tiles behind the route. Defaults to true when
    *  rawLatLng is present. Set false to draw the route over a photo. */
   showTiles?: boolean;
   /** Route line style. 'signature' = casing+glow core; 'pace-gradient' =
