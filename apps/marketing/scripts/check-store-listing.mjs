@@ -1,7 +1,7 @@
-// Checks the App Store Connect copy in ASO.md against Apple's field limits.
+// Checks the App Store Connect copy in STORE-LISTING.md against Apple's field limits.
 import { readFileSync } from 'node:fs';
 
-const md = readFileSync(new URL('../ASO.md', import.meta.url), 'utf8');
+const md = readFileSync(new URL('../STORE-LISTING.md', import.meta.url), 'utf8');
 
 const LIMITS = { promo: 170, keywords: 100, description: 4000, whatsnew: 4000 };
 const BANNED = /strava|android|google play|free\b/i;

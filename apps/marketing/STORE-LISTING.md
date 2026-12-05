@@ -1,10 +1,12 @@
 # App Store listing for Runstamp 1.0
 
-The copy and answers for App Store Connect, ready to paste. Character counts
-are checked by `node apps/mobile/scripts/check-aso.mjs`. Screenshots and the
-store icon come from `apps/marketing` (see `apps/marketing/APPSTORE.md`).
+Everything to fill in on the App Store Connect pages, ready to paste, in page
+order. Check the character counts with `pnpm -F @runstamp/marketing check:listing`.
+Screenshots and the store icon come from `pnpm -F @runstamp/marketing
+render:appstore` (see [APPSTORE.md](./APPSTORE.md)).
 
-Strava is off in 1.0 (`STRAVA_ENABLED = false` in `src/config/features.ts`).
+Strava is off in 1.0 (`STRAVA_ENABLED = false` in
+`apps/mobile/src/config/features.ts`).
 Nothing below mentions Strava, Android, or pricing, because App Review rejects
 metadata that describes features or platforms the build does not have
 (guideline 2.3.1). Re-add Strava to the copy and the privacy answers in the
@@ -26,10 +28,28 @@ same release that flips the flag.
 
 ## Version 1.0
 
+### Previews and Screenshots
+
+Render first: `pnpm -F @runstamp/marketing render:appstore`. Drag the files in
+this order: `01-hero`, `02-editor`, `03-places`, `04-stamps`, `05-analytics`,
+`06-year`.
+
+| Slot in App Store Connect | Folder | Size |
+|---|---|---|
+| iPhone, Dynamic Island (medium display). Required. | `apps/marketing/out/appstore/1206x2622/` | 1206 × 2622 |
+| iPhone, Dynamic Island (large display). Optional. | `apps/marketing/out/appstore/1320x2868/` | 1320 × 2868 |
+
+iPad is not supported (`supportsTablet: false`), so no iPad set. No app
+preview video for 1.0.
+
+### Promotional Text
+
 <!-- aso:promo -->
 ```
 Your runs from Apple Health, turned into share cards, honest training numbers, a passport of every city you've run, and stamps you earn by running.
 ```
+
+### Keywords
 
 <!-- aso:keywords -->
 ```
@@ -39,6 +59,8 @@ running,runner,marathon,5k,10k,half,pace,route,map,share card,passport,city,stre
 The name and subtitle are indexed already, so `runstamp`, `stamp`, `run`, and
 `collect` stay out of the keyword field. Trademarks (Strava, Instagram, Apple)
 stay out too.
+
+### Description
 
 <!-- aso:description -->
 ```
@@ -69,10 +91,14 @@ Runstamp is open source and built by one runner. Plain, runner-coded, slightly d
 Sub-3:45 marathon. Stamped.
 ```
 
+### What's New in This Version
+
 <!-- aso:whatsnew -->
 ```
 First release. Read your runs from Apple Health, make share cards, read your training honestly, fill your city passport, and collect a stamp for every run.
 ```
+
+### URLs, version, and copyright
 
 | Field | Value |
 |---|---|
@@ -130,9 +156,3 @@ Advertising identifier: No. Export compliance is answered in the build
 ## Pricing and availability
 
 Free. All territories.
-
-## Screenshots
-
-One set for the 6.9" iPhone slot (1320 × 2868), which App Store Connect scales
-for every smaller iPhone. iPad is not supported (`supportsTablet: false`), so no
-iPad set is needed. Render with `pnpm -F @runstamp/marketing render:appstore`.

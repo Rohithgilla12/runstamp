@@ -1,8 +1,9 @@
 # App Store assets
 
 Everything App Store Connect needs for the iOS listing. iPhone-only
-(`supportsTablet: false`), so we target Apple's single required slot:
-the **6.9" iPhone** set, which auto-scales down to every smaller iPhone.
+(`supportsTablet: false`). App Store Connect requires the **iPhone with
+Dynamic Island (medium display)** slot, 1206×2622, and we also fill the large
+Dynamic Island slot, 1320×2868.
 
 ## Generate everything
 
@@ -14,7 +15,8 @@ Outputs to `apps/marketing/out/appstore/`:
 
 | File | What | Spec |
 |---|---|---|
-| `01-hero.png` … `06-year.png` | 6 screenshots | 1320×2868 PNG |
+| `1206x2622/01-hero.png` … `06-year.png` | 6 screenshots, required medium slot | 1206×2622 PNG, no alpha |
+| `1320x2868/01-hero.png` … `06-year.png` | 6 screenshots, large slot | 1320×2868 PNG, no alpha |
 | `app-icon-1024.png` | Store icon, flattened opaque | 1024×1024 PNG, no alpha |
 
 ## Screenshots
@@ -84,6 +86,8 @@ pnpm -F @runstamp/marketing render:social-cut   # → out/appstore/social-cut-10
 
 ## Upload
 
-In App Store Connect → your app → version → Media: drop the six PNGs into the
-**6.9" iPhone** screenshot slot (drag to order them), add the preview video to
-the same slot if you have one. The 6.9" set covers all smaller iPhones.
+In App Store Connect → your app → version → Previews and Screenshots: drop
+`out/appstore/1206x2622/` into the required **Dynamic Island (medium)** slot and
+`out/appstore/1320x2868/` into the **Dynamic Island (large)** slot, in file
+order. The text for every other field on the store page is in
+[STORE-LISTING.md](./STORE-LISTING.md).
