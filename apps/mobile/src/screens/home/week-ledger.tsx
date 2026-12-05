@@ -27,7 +27,7 @@ export function WeekLedger({ stats }: { stats: WeekStats }) {
         <TText style={{ fontSize: 13, color: c.ink3, marginLeft: 5 }}>{distUnit(units)}</TText>
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginTop: 6 }}>
-        <TText variant="mono" style={{ fontSize: 11, color: c.ink2 }}>{stats.runs} runs</TText>
+        <TText variant="mono" style={{ fontSize: 11, color: c.ink2 }}>{stats.runs} {stats.runs === 1 ? 'run' : 'runs'}</TText>
         <Sep />
         <TText variant="mono" style={{ fontSize: 11, color: c.ink2 }}>{fmtTime(stats.totalSec)}</TText>
         <Sep />

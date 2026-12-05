@@ -18,6 +18,8 @@ const LEFT = 14;
 const TOP = 14;
 const GAP = 1.5;
 const FALLBACK_W = 320;
+// Width of a three-letter month label at fontSize 8 in JetBrains Mono.
+const MIN_TICK_GAP = 18;
 const WEEKDAY_LABELS = ['', 'M', '', 'W', '', 'F', ''];
 
 export function HeatmapCalendar({ grid, ghost, onSelectDay, progress }: Props) {
@@ -44,7 +46,12 @@ export function HeatmapCalendar({ grid, ghost, onSelectDay, progress }: Props) {
       if (!first) continue;
       const month = Number(first.date.slice(5, 7));
       if (month !== lastMonth) {
-        ticks.push({ x: LEFT + i * step, label: monthAbbr(month) });
+        const x = LEFT + i * step;
+        // A year's grid opens on a week that starts in December; drop that
+        // label rather than print it on top of "Jan".
+        const prev = ticks[ticks.length - 1];
+        if (prev && x - prev.x < MIN_TICK_GAP) ticks.pop();
+        ticks.push({ x, label: monthAbbr(month) });
         lastMonth = month;
       }
     }

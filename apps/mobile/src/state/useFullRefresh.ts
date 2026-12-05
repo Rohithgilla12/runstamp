@@ -3,6 +3,7 @@ import { Alert } from 'react-native';
 import { useActivities } from './useActivities';
 import { useStamps } from './useStamps';
 import { useHealth } from './HealthContext';
+import { getRunstampReadAuthorizationStatus, requestRunstampHealthPermissions } from '../services/healthkit';
 
 interface UseFullRefreshOptions {
   /** Pull stamps too (Home, Stamps screens). Defaults to false. */
@@ -55,6 +56,12 @@ export function useFullRefresh({ withStamps = false }: UseFullRefreshOptions = {
       // We try the resync either way; if HK really rejects us, the error
       // tells the truth instead of a silent skip.
       try {
+        // A fresh install signed into an onboarded account never saw the
+        // Health prompt, and HealthKit then fails with "Authorization not
+        // determined". The pull is user-initiated, so ask here.
+        if ((await getRunstampReadAuthorizationStatus()) === 'shouldRequest') {
+          await requestRunstampHealthPermissions();
+        }
         // Anchor the sync window to the latest imported activity (with a
         // 24h overlap for backdated Apple Watch arrivals) — the same window
         // the missing-runs banner counts against, so a tap-import always

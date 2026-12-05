@@ -23,6 +23,15 @@ describe('mapApiToActivity', () => {
     expect(a.title).toBe('Morning run in Bangalore');
   });
 
+  it.each([
+    [21300, 'Morning half marathon in Bangalore'],
+    [32020, 'Morning long run in Bangalore'],
+    [42400, 'Morning marathon in Bangalore'],
+    [50000, 'Morning ultra in Bangalore'],
+  ])('names an untitled %i m run by the race distance it matches', (distanceM, title) => {
+    expect(mapApiToActivity({ ...base, title: '', distanceM, startedAt: '2026-05-14T06:10:00' }).title).toBe(title);
+  });
+
   it('keeps a provided title', () => {
     expect(mapApiToActivity(base).title).toBe('Cubbon Park long run');
   });

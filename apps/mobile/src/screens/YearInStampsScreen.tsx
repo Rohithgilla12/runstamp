@@ -518,6 +518,7 @@ function StampSlot({
         tier={stamp.tier}
         earned
         size={68}
+        onInk
       />
     </Animated.View>
   );

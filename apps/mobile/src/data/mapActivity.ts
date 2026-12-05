@@ -57,9 +57,12 @@ function synthesizeTitle(when: Date, distanceKm: number, city: string | undefine
     hour >= 12 && hour < 17 ? 'Afternoon' :
     hour >= 17 && hour < 21 ? 'Evening' :
     'Night';
+  // Race names only within GPS overshoot of the race distance; a 32 km run is
+  // a long run, not a half marathon.
   const noun =
+    distanceKm >= 44 ? 'ultra' :
     distanceKm >= 42 ? 'marathon' :
-    distanceKm >= 21 ? 'half marathon' :
+    distanceKm >= 21 && distanceKm < 22.5 ? 'half marathon' :
     distanceKm >= 18 ? 'long run' :
     'run';
   const base = `${slot} ${noun}`;

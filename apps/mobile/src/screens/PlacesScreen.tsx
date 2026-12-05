@@ -429,7 +429,7 @@ function PlaceRow({
           <TText variant="monoMedium" style={{ fontSize: 14, color: c.ink }}>{Math.round(place.km).toLocaleString()}</TText>
           <TText style={{ fontSize: 10, color: c.ink3, marginLeft: 2 }}>{distUnit(units)}</TText>
         </View>
-        <TText variant="mono" style={{ fontSize: 10, color: c.ink3 }}>{place.runs} runs</TText>
+        <TText variant="mono" style={{ fontSize: 10, color: c.ink3 }}>{place.runs} {place.runs === 1 ? 'run' : 'runs'}</TText>
       </View>
     </Pressable>
   );

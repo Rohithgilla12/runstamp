@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { Activity } from '../../data/models';
@@ -20,6 +20,7 @@ export function PostRunCard({ run, onOpen, onShare }: { run: Activity; onOpen: (
   const c = useColors();
   const { units } = useAppState();
   const { route: realRoute, rawLatLng: realRawLatLng } = useActivityStreams(run.id);
+  const [mapWidth, setMapWidth] = useState(0);
   return (
     <Pressable onPress={onOpen} accessibilityLabel={`Open ${run.title}`} style={({ pressed }) => [{ borderRadius: 18, overflow: 'hidden', backgroundColor: c.ink, opacity: pressed ? 0.95 : 1 }]}>
       {/* shouldRasterizeIOS + renderToHardwareTextureAndroid: the RouteMap
@@ -35,14 +36,16 @@ export function PostRunCard({ run, onOpen, onShare }: { run: Activity; onOpen: (
         renderToHardwareTextureAndroid
         style={{ position: 'relative', height: POST_RUN_HEIGHT }}
       >
-        <View style={{ position: 'absolute', inset: 0, opacity: 0.85 }}>
+        <View style={{ position: 'absolute', inset: 0, opacity: 0.85 }} onLayout={(e) => setMapWidth(Math.round(e.nativeEvent.layout.width))}>
           {/* animate={false} on Home — the ink-trace is a brand keystone on
               Activity / Editor / Year-in-Stamps where it's an event, but
               Home is a recurring surface (seen on every app open) and the
               per-frame SVG path animation invalidates the bitmap cache that
               shouldRasterizeIOS just set up. Killing the animation here
               keeps the cache hot from frame 1. */}
-          <RouteMap points={realRoute ?? undefined} rawLatLng={realRawLatLng} width={362} height={POST_RUN_HEIGHT} style="dark" accent={c.accent} animate={false} />
+          {mapWidth > 0 && (
+            <RouteMap points={realRoute ?? undefined} rawLatLng={realRawLatLng} width={mapWidth} height={POST_RUN_HEIGHT} style="dark" accent={c.accent} animate={false} />
+          )}
         </View>
         <LinearGradient
           colors={['rgba(14,13,11,0.4)', 'rgba(14,13,11,0.1)', 'rgba(14,13,11,0.85)']}

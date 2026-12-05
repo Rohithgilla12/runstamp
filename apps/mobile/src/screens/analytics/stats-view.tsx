@@ -404,12 +404,12 @@ export function StatsView({ scope, activities, filters, selectedYear, selectedMo
                 {scope === 'year' ? String(selectedYear) : `${MONTH_NAMES[selectedMonth - 1].toUpperCase()} ${selectedYear}`}
               </Eyebrow>
               <TText variant="monoMedium" style={{ fontSize: 30, lineHeight: 36, color: c.ink, letterSpacing: -0.8 }}>{fmtDist(scoped.totalKm, units)}</TText>
-              <TText style={{ fontSize: 10, color: c.ink3 }}>{scoped.runs} runs · {fmtTime(scoped.totalSec)}</TText>
+              <TText style={{ fontSize: 10, color: c.ink3 }}>{scoped.runs} {scoped.runs === 1 ? 'run' : 'runs'} · {fmtTime(scoped.totalSec)}</TText>
             </View>
             <View style={{ flex: 1 }}>
               <Eyebrow style={{ color: c.ink3 }}>{labelPeriod(comparePeriod).toUpperCase()}</Eyebrow>
               <TText variant="monoMedium" style={{ fontSize: 30, lineHeight: 36, color: c.ink2, letterSpacing: -0.8 }}>{fmtDist(aggB.totalKm, units)}</TText>
-              <TText style={{ fontSize: 10, color: c.ink3 }}>{aggB.runs} runs · {fmtTime(aggB.totalSec)}</TText>
+              <TText style={{ fontSize: 10, color: c.ink3 }}>{aggB.runs} {aggB.runs === 1 ? 'run' : 'runs'} · {fmtTime(aggB.totalSec)}</TText>
               {(() => {
                 const d = delta(scoped.totalKm, aggB.totalKm);
                 const positive = d.abs >= 0;
@@ -508,7 +508,7 @@ export function StatsView({ scope, activities, filters, selectedYear, selectedMo
           <View style={{ marginTop: 24 }}>
             <ShareableChartCard
               title="By day"
-              subtitle={`${labelWeek(selectedWeek)} · ${scoped.runs} runs · ${fmtDist(scoped.totalKm, units)} ${distUnit(units)}`}
+              subtitle={`${labelWeek(selectedWeek)} · ${scoped.runs} ${scoped.runs === 1 ? 'run' : 'runs'} · ${fmtDist(scoped.totalKm, units)} ${distUnit(units)}`}
               explanation="Kilometres logged each day of the selected ISO week (Monday → Sunday)."
             >
               <DailyBars values={dailyKmThisWeek} />
@@ -565,13 +565,13 @@ export function StatsView({ scope, activities, filters, selectedYear, selectedMo
           <View style={{ marginTop: 24 }}>
             <ShareableChartCard
               title="Activity heatmap"
-              subtitle={`${selectedYear} · ${scoped.runs} runs · ${fmtDist(scoped.totalKm, units)} ${distUnit(units)}`}
+              subtitle={`${selectedYear} · ${scoped.runs} ${scoped.runs === 1 ? 'run' : 'runs'} · ${fmtDist(scoped.totalKm, units)} ${distUnit(units)}`}
               explanation="One cell per day. Colour intensity scales with distance run that day. Reads like GitHub's contribution graph, except the streak that matters runs through your shoes."
               videoDims={{ width: CHART_SHARE_FRAME_WIDTH * EXPORT_SCALE, height: CHART_SHARE_FRAME_HEIGHT * EXPORT_SCALE }}
               videoFrame={(p) => (
                 <ChartShareFrame
                   title={`${selectedYear}\nin one square.`}
-                  subtitle={`${scoped.runs} runs · ${fmtDist(scoped.totalKm, units)} ${distUnit(units)}`}
+                  subtitle={`${scoped.runs} ${scoped.runs === 1 ? 'run' : 'runs'} · ${fmtDist(scoped.totalKm, units)} ${distUnit(units)}`}
                   progress={p}
                   scale={EXPORT_SCALE}
                   renderChart={(cp) => <HeatmapCalendar grid={heatmap} progress={cp} />}
@@ -670,7 +670,7 @@ export function StatsView({ scope, activities, filters, selectedYear, selectedMo
           <View style={{ marginTop: 24 }}>
             <ShareableChartCard
               title={MONTH_NAMES[selectedMonth - 1] + ' ' + selectedYear}
-              subtitle={`${scoped.runs} runs · ${fmtDist(scoped.totalKm, units)} ${distUnit(units)}`}
+              subtitle={`${scoped.runs} ${scoped.runs === 1 ? 'run' : 'runs'} · ${fmtDist(scoped.totalKm, units)} ${distUnit(units)}`}
               explanation="Calendar layout of the month. Each filled dot is a run; dot size scales with distance."
             >
               <MonthCalendarDots year={selectedYear} month={selectedMonth} kmByDate={kmByDate} />
@@ -830,7 +830,7 @@ export function StatsView({ scope, activities, filters, selectedYear, selectedMo
       )}
       <SectionHeader title="Recent activity" />
       <View style={{ gap: 6 }}>
-        {filteredInScope.slice(0, 10).map((a) => <Row key={a.id} a={a} />)}
+        {filteredInScope.slice(-10).reverse().map((a) => <Row key={a.id} a={a} />)}
         {filteredInScope.length === 0 && <NoneInScope scope={scope} />}
       </View>
     </View>

@@ -11,12 +11,14 @@ interface Props {
   earned?: boolean;
   date?: string;
   size?: number;
+  /** Drawn on an ink background, so the ink-coloured Rare tier flips to paper. */
+  onInk?: boolean;
 }
 
 // A single stamp rendered as a circular postmark badge.
 // Earned stamps use the accent ink; locked stamps drop to greyscale with a dashed perimeter
 // and a small lock glyph in the centre.
-export function StampBadge({ id, name, tier, earned = false, date, size = 92 }: Props) {
+export function StampBadge({ id, name, tier, earned = false, date, size = 92, onInk = false }: Props) {
   const c = useColors();
   const r = size / 2;
   const ringColor = !earned
@@ -24,9 +26,18 @@ export function StampBadge({ id, name, tier, earned = false, date, size = 92 }: 
     : tier === 'mythic'
       ? c.accent
       : tier === 'rare'
-        ? c.ink
+        ? onInk ? c.paper : c.ink
         : c.moss;
   const fill = earned ? `${ringColor}14` : 'transparent';
+  const rimLabel = tier.toUpperCase();
+  const rimFont = size < 80 ? 6 : 7;
+  const rimSpacing = 1.2;
+  const arcRadius = r - 18;
+  // react-native-svg ignores textAnchor on TextPath, so centre the label by
+  // offsetting it half its estimated width from the middle of the arc.
+  const rimOffset = Math.max(0, (Math.PI * arcRadius - rimLabel.length * (rimFont * 0.66 + rimSpacing)) / 2);
+  const plateHalfW = size < 80 ? 17 : 21;
+  const plateHalfH = size < 80 ? 5.5 : 6.5;
 
   return (
     <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
@@ -64,23 +75,22 @@ export function StampBadge({ id, name, tier, earned = false, date, size = 92 }: 
           })}
         {/* Curved label around the rim */}
         <Defs>
-          <Path id={`arc-${id}`} d={`M ${r - (r - 18)} ${r} A ${r - 18} ${r - 18} 0 1 1 ${r + (r - 18)} ${r}`} />
+          <Path id={`arc-${id}`} d={`M ${r - arcRadius} ${r} A ${arcRadius} ${arcRadius} 0 1 1 ${r + arcRadius} ${r}`} />
         </Defs>
-        <SvgText
-          fill={ringColor}
-          fontSize={size < 80 ? 6 : 7}
-          letterSpacing={1.2}
-          fontWeight="600"
-        >
-          <TextPath href={`#arc-${id}`} startOffset="50%" textAnchor="middle">
-            {tier.toUpperCase()} · RUNSTAMP
+        <SvgText fill={ringColor} fontSize={rimFont} letterSpacing={rimSpacing} fontWeight="600">
+          <TextPath href={`#arc-${id}`} startOffset={rimOffset}>
+            {rimLabel}
           </TextPath>
         </SvgText>
         {/* Center mark */}
         {earned ? (
           <G>
-            <Path d={`M${r - 8} ${r + 4} L${r - 8} ${r - 4} L${r + 8} ${r - 4} L${r + 8} ${r + 4} Z`} fill={ringColor} opacity={0.85} />
-            <SvgText x={r} y={r + 2} fontSize={size < 80 ? 7 : 8.5} fill={c.paper} textAnchor="middle" fontWeight="700">
+            <Path
+              d={`M${r - plateHalfW} ${r + plateHalfH} L${r - plateHalfW} ${r - plateHalfH} L${r + plateHalfW} ${r - plateHalfH} L${r + plateHalfW} ${r + plateHalfH} Z`}
+              fill={ringColor}
+              opacity={0.85}
+            />
+            <SvgText x={r} y={r + 3} fontSize={size < 80 ? 7 : 8.5} letterSpacing={0.8} fill={ringColor === c.paper ? c.ink : c.paper} textAnchor="middle" fontWeight="700">
               EARNED
             </SvgText>
           </G>

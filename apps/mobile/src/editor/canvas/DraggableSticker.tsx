@@ -220,7 +220,8 @@ function DraggableStickerImpl({
           <TText variant="monoMedium" style={{ fontSize: 22, color: style.text.color }}>{fmtTime(run.seconds)}</TText>
         </>
       );
-      width = 110;
+      // "1:30:04" needs two more mono characters than "35:02".
+      width = run.seconds >= 3600 ? 136 : 110;
       break;
     case 'hr':
       body = (
