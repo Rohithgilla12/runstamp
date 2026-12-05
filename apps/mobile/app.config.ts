@@ -183,6 +183,8 @@ const config: ExpoConfig = {
     // include <React/...> headers non-modularly, which clang rejects
     // under static framework linkage.
     './plugins/withFirebaseStaticFrameworks',
+    // Raises pods that still target iOS 9–12 to 15.1, the floor Xcode 27 builds.
+    './plugins/withXcode27Pods',
     // Native bottom tabs — wraps UITabBarController on iOS (gets iOS 26
     // Liquid Glass automatically) and BottomNavigationView on Android.
     // Required plugin entry so the autolinking picks up the iOS pod and
