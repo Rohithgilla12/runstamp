@@ -19,7 +19,7 @@ import Base from "../layouts/Base.astro";
     <div class="container">
       <p class="eyebrow">Privacy Policy</p>
       <h1 class="legal-headline">Your runs are <em>yours</em>.</h1>
-      <p class="legal-updated">Last updated 2026-05-15 · v0.1</p>
+      <p class="legal-updated">Last updated 2026-12-05 · v1.0</p>
 
       <p class="lede">Runstamp is built and operated by Rohith Gilla as a side project. This is a plain-English description of what Runstamp does with your data. The whole codebase is public at <a href="https://github.com/Rohithgilla12/runstamp">github.com/Rohithgilla12/runstamp</a> if you want to read it yourself.</p>
 
@@ -45,6 +45,15 @@ import Base from "../layouts/Base.astro";
         <li>Downsampled to ≤500 points per stream before leaving your device.</li>
       </ul>
 
+      <h3>From your device</h3>
+      <ul>
+        <li>A <strong>push notification token</strong>, only if you allow notifications, so we can tell you when you earn a stamp.</li>
+        <li>Home Screen, Lock Screen, and Apple Watch widgets read a small summary of your recent runs that the app stores on your device. It is not sent anywhere.</li>
+      </ul>
+
+      <h2>Your public profile (off unless you turn it on)</h2>
+      <p>Nothing about you is public by default. If you claim a handle and turn on a public profile in Settings, anyone with the link (runstamp.gilla.fun/u/your-handle) can see your handle, display name, totals, stamps, cities and countries, personal bests, and your individual runs, including each run's route map. Turn the profile off at any time and it disappears.</p>
+
       <h2>What we DON'T collect</h2>
       <ul>
         <li>Analytics or behavioural tracking (no Google Analytics, no Firebase Analytics, no Aptabase, no Mixpanel — nothing).</li>
@@ -54,7 +63,7 @@ import Base from "../layouts/Base.astro";
       </ul>
 
       <h2>What we share</h2>
-      <p><strong>Nothing.</strong> Runstamp has no third-party data partners, no ad networks, no analytics SaaS. Sharing a run happens on your device — you tap "Save to camera roll" and post the resulting image to Instagram, WhatsApp, or X yourself. Runstamp never posts on your behalf and never sees those posts.</p>
+      <p><strong>Nothing.</strong> Runstamp has no third-party data partners, no ad networks, no analytics SaaS. Sharing a run happens on your device — you tap "Save to camera roll" and post the resulting image to Instagram, WhatsApp, or X yourself. Runstamp never posts on your behalf and never sees those posts. The one exception is a public profile, which you have to turn on yourself (see above).</p>
 
       <h2>Where the data lives</h2>
       <ul>
