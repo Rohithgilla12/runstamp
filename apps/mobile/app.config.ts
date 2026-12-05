@@ -191,6 +191,9 @@ const config: ExpoConfig = {
     // Adds <queries><package android:name="com.instagram.android" /></queries>
     // to AndroidManifest so the IG Stories share intent resolves on Android 11+.
     './plugins/withInstagramQueries',
+    // UIScene life cycle, required to launch when built with the iOS 27 SDK.
+    // Remove on Expo SDK 58+, which ships it.
+    './plugins/withSceneLifecycle',
     // Registers the WidgetKit extension under `targets/runstamp-widget/`.
     // Home Screen (Week / Latest) + Lock Screen / Apple Watch Smart Stack
     // (accessory families) share one App Group snapshot via widget-bridge.
