@@ -22,7 +22,7 @@ An open-source, post-run companion for runners — turn every Strava and Apple H
 └──────────────────────────────────────────────────────────────────┘
 ```
 
-The runner I know wants two things on the same Sunday morning: a beautiful post about the run that just happened, and the bigger picture (cities, PBs, streaks) without paying Strava Premium. Runstamp does both, on both platforms, with your data living wherever you want.
+The runner I know wants two things on the same Sunday morning: a beautiful post about the run that just happened, and the bigger picture (cities, PBs, streaks) without paying Strava Premium. Runstamp does both, on both platforms.
 
 Design language is documented in [`.impeccable.md`](./.impeccable.md) — paper, ink, solar accent, postal vocabulary, "quiet · earned · collectible."
 

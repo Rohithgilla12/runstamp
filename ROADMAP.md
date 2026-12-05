@@ -148,8 +148,6 @@ These are intentional non-goals — documented so we don't relitigate them.
 - **Gamification / streak guilt / daily reminders.** No mascot. No "AMAZING
   WORK! 🔥" copy. The run did the work; the app stamps the keepsake.
 - **Calorie / weight / nutrition tracking.** Not our problem space.
-- **Paid subscription / premium tier.** Free for individuals on the hosted
-  version. Pay for hosting if you self-host.
 - **Closed source.** The mobile + API + content templates are all OSS. Race
   partner art is the only thing that may be licensed separately.
 - **Ads or sponsored stamps.** A stamp earned by clicking through a sponsor

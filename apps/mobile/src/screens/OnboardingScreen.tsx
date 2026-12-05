@@ -75,7 +75,7 @@ function Splash({ next }: { next: () => void }) {
           <Icon.github size={22} color={c.ink2} />
           <View style={{ flex: 1 }}>
             <TText style={{ fontSize: 13, fontWeight: '500', color: c.ink }}>Open source.</TText>
-            <TText style={{ fontSize: 12, color: c.ink3 }}>AGPL-3.0 · your data, your server, your call.</TText>
+            <TText style={{ fontSize: 12, color: c.ink3 }}>AGPL-3.0 · the code is on GitHub.</TText>
           </View>
         </View>
         <Button kind="primary" full onPress={next} iconRight={<Icon.chevR size={18} color={c.paper} />}>Get started</Button>
@@ -166,7 +166,7 @@ function SignIn({ back, next }: { back: () => void; next: () => void }) {
         <TText variant="serif" style={{ fontSize: 36, lineHeight: 40, letterSpacing: -0.8 }}>.</TText>
       </View>
       <TText style={{ fontSize: 15, lineHeight: 22, color: c.ink3, marginTop: 8, marginBottom: 32 }}>
-        We use Firebase Auth. We never see your password. You can self-host the whole thing.
+        We use Firebase Auth. We never see your password.
       </TText>
 
       <View style={{ gap: 10, opacity: busy ? 0.6 : 1 }}>

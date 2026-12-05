@@ -283,7 +283,7 @@ export function SettingsScreen(_props: TabProps<'Profile'>) {
       <View style={{ paddingHorizontal: 20, paddingTop: 28, paddingBottom: 12, alignItems: 'center' }}>
         <SunMark size={22} />
         <TText variant="mono" style={{ fontSize: 11, color: c.ink3, marginTop: 8 }}>RUNSTAMP · v0.1.0 · AGPL-3.0</TText>
-        <TText variant="serifItalic" style={{ fontSize: 11, color: c.ink3, marginTop: 4 }}>Open-source. Self-hostable. Yours.</TText>
+        <TText variant="serifItalic" style={{ fontSize: 11, color: c.ink3, marginTop: 4 }}>Open source. Built by one runner.</TText>
       </View>
     </ScrollView>
   );

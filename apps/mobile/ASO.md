@@ -49,7 +49,7 @@ It is not a tracker. Runstamp reads your runs from Apple Health and turns each o
 SHARE CARDS
 Thirty layouts, from postage stamps and boarding passes to polaroids and race bibs. Pin a photo from the run, colour the route by pace or heart rate, drag and resize stat stickers, and export a clean image for your story, your feed, or your camera roll. Runstamp never posts for you.
 
-ANALYTICS WITHOUT A PAYWALL
+HONEST TRAINING NUMBERS
 Activity heatmap, streaks, lifetime records, and cumulative distance. VO2 max trend, MAF aerobic pace, aerobic decoupling, training load with acute:chronic ratio, and lifetime climbing measured in Everests. Numbers set in a monospace face, no cheerleading.
 
 A PASSPORT FOR THE CITIES YOU'VE RUN
