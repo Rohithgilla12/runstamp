@@ -7,7 +7,7 @@ import { execSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 
 // Order mirrors SHOT_LIST in src/appstore/shots.tsx — keep in sync.
-const SHOTS = ["hero", "editor", "analytics", "places", "stamps", "year"];
+const SHOTS = ["hero", "editor", "places", "stamps", "analytics", "year"];
 
 const OUT = "out/appstore";
 mkdirSync(OUT, { recursive: true });

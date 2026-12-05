@@ -1,41 +1,31 @@
-# Real simulator captures → full-bleed App Store screenshots
+# Real simulator captures for the App Store shots
 
-The shots render each headline on paper with a **real iOS screen capture**
-below it (full-bleed, no device frame). Drop your captures here with the exact
-filenames below and re-render — there's nothing to edit in code.
+Each App Store shot renders its headline on paper with one of these captures
+below it, full-bleed with no device frame.
 
-| Shot | Filename | Screen to capture |
+| Shot | Filename | Screen |
 |---|---|---|
-| 1 | `rs-1-home.png` | Home — latest post-run share card |
-| 2 | `rs-2-editor.png` | Editor — a card open, template strip visible |
-| 3 | `rs-3-analytics.png` | Analytics — VO₂ / MAF / TSB charts |
-| 4 | `rs-4-places.png` | Places — passport map + city list |
-| 5 | `rs-5-stamps.png` | Stamps — the catalogue grid |
-| 6 | `rs-6-year.png` | Year in Stamps — the recap |
-
-(The current files are placeholders — overwrite them.)
+| 1 | `rs-1-home.png` | Home, with the latest run's card |
+| 2 | `rs-2-editor.png` | Share-card editor, Postage layout, Pace route |
+| 3 | `rs-3-places.png` | Places, lifetime map and city list |
+| 4 | `rs-4-stamps.png` | Stamps catalogue, All filter |
+| 5 | `rs-5-analytics.png` | Stats, Year scope |
+| 6 | `rs-6-year.png` | Year in Stamps, the ledger card |
 
 ## Capture
 
-Boot the **iPhone 16 Pro Max** simulator (the 6.9" device → native
-**1320×2868**), then clean the status bar and grab each screen:
+Use a 6.9" simulator (iPhone 16 Pro Max or 17 Pro Max), which captures at
+native 1320×2868. Run a Release build signed in as the App Review demo
+account (`appreview@gilla.fun`, password in 1Password). Its data is a copy of
+a real running history.
 
 ```bash
 xcrun simctl status_bar booted override --time "9:41" --batteryLevel 100 --batteryState charged --cellularBars 4 --wifiBars 3
-
-# navigate the app to each screen, then:
 xcrun simctl io booted screenshot apps/marketing/public/captures/rs-1-home.png
-xcrun simctl io booted screenshot apps/marketing/public/captures/rs-2-editor.png
-# …and so on for rs-3 … rs-6
 ```
 
-## Re-render
+Then re-render:
 
 ```bash
 pnpm -F @runstamp/marketing render:appstore
 ```
-
-Outputs `01-hero.png … 06-year.png` (1320×2868) to `out/appstore/`.
-
-> To go back to a designed screen for any shot, delete its `capture:` line in
-> `src/appstore/shots.tsx` — it falls back to the phone-framed designed screen.

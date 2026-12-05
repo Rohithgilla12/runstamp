@@ -14,27 +14,27 @@ Outputs to `apps/marketing/out/appstore/`:
 
 | File | What | Spec |
 |---|---|---|
-| `01-hero.png` … `06-year.png` | 6 framed screenshots | 1320×2868 PNG |
+| `01-hero.png` … `06-year.png` | 6 screenshots | 1320×2868 PNG |
 | `app-icon-1024.png` | Store icon, flattened opaque | 1024×1024 PNG, no alpha |
 
 ## Screenshots
 
-Built in Remotion as stills (`src/appstore/`), locked to the brand tokens
-in `src/theme.ts`. Each shot = an Instrument-Serif headline + a phone-framed
-screen. The set renders out of the box with **designed** screens.
+Built in Remotion as stills (`src/appstore/`). Each shot is an Instrument-Serif
+headline on paper with a **real simulator capture** below it, full-bleed with
+no device frame. Real screens are the safest input under Apple guideline 2.3.3.
+Store order: hero, editor, places, stamps, analytics, year.
 
-**Real captures (full-bleed):** when a shot has a `capture` set in
-`src/appstore/shots.tsx`, the headline renders on paper with that real iOS
-screen below it, full-bleed (no device frame) — the most honest input and the
-safest under Apple guideline 2.3.3. Drop captures into `public/captures/` with
-the fixed filenames and re-render; nothing to edit in code. See
-[`public/captures/README.md`](./public/captures/README.md) for the screen list
-and `xcrun simctl io booted screenshot` commands. Remove a shot's `capture:`
-line to fall back to its designed phone-framed screen.
+Captures live in `public/captures/` under fixed filenames. See
+[`public/captures/README.md`](./public/captures/README.md) for the screen list,
+the demo account, and how to capture. Copy lives in `src/appstore/shots.tsx`.
+Add or reorder shots by editing `SHOT_LIST` and the `SHOTS` array in
+`scripts/render-appstore.mjs`.
 
-Copy/headlines live in `src/appstore/shots.tsx`. Order, eyebrow, headline
-(one solar accent word), and subhead are all there. Add or reorder shots by
-editing `SHOT_LIST` and the `SHOTS` array in `scripts/render-appstore.mjs`.
+Every number and stamp name in the copy must stay true to the app: 23 stamps
+(the `stamp_definitions` table, 17 of them from
+`apps/api/internal/stamps/catalog.go`), 30 layouts
+(`apps/mobile/src/editor/layouts/registry.data.ts`), and no Strava while
+`STRAVA_ENABLED` is false.
 
 ## App icon
 

@@ -1,18 +1,6 @@
-// App Store screenshot set — ordered. Each shot pairs a marketing headline
-// with a screen. The screen defaults to a designed render so the whole set
-// builds with zero captures; swap any `screen` to <Capture .../> once you've
-// grabbed a real simulator screenshot into public/captures/.
+// App Store screenshot set, in store order. Each shot pairs a headline with a
+// real simulator capture from public/captures/ (see the README there).
 
-import { SCREEN_W, SCREEN_H } from "./layout";
-import {
-  HomeScreen,
-  EditorScreen,
-  AnalyticsScreen,
-  PlacesScreen,
-  StampsScreen,
-  YearScreen,
-  // Capture,  // ← swap a designed screen for a real capture with this
-} from "./screens";
 import { colors } from "../theme";
 
 export interface Shot {
@@ -20,14 +8,10 @@ export interface Shot {
   eyebrow: string;
   headline: React.ReactNode;
   sub: string;
-  // A real simulator capture (path under public/), rendered full-bleed with no
-  // device frame. When set it takes precedence over `screen`.
-  capture?: string;
-  // Designed fallback, rendered inside a phone frame. Used when no capture.
-  screen: React.ReactNode;
+  capture: string;
 }
 
-const s = { w: SCREEN_W, h: SCREEN_H };
+const accent = (text: string) => <span style={{ color: colors.accent }}>{text}</span>;
 
 export const SHOT_LIST: Shot[] = [
   {
@@ -35,13 +19,12 @@ export const SHOT_LIST: Shot[] = [
     eyebrow: "Runstamp",
     headline: (
       <>
-        Collect a <span style={{ color: colors.accent }}>stamp</span>
+        Collect a {accent("stamp")}
         <br />for every run.
       </>
     ),
-    sub: "Turn the runs you already record into something worth keeping.",
+    sub: "Your runs from Apple Health, made worth keeping.",
     capture: "captures/rs-1-home.png",
-    screen: <HomeScreen {...s} />,
   },
   {
     id: "editor",
@@ -49,25 +32,11 @@ export const SHOT_LIST: Shot[] = [
     headline: (
       <>
         Every run,
-        <br />a <span style={{ color: colors.accent }}>keepsake</span>.
+        <br />a {accent("keepsake")}.
       </>
     ),
-    sub: "Twelve templates. Drop a photo, drag a stat, export to your story.",
+    sub: "Thirty layouts. Add a photo, colour the route by pace, export to your story.",
     capture: "captures/rs-2-editor.png",
-    screen: <EditorScreen {...s} />,
-  },
-  {
-    id: "analytics",
-    eyebrow: "Analytics",
-    headline: (
-      <>
-        Read your training
-        <br /><span style={{ color: colors.accent }}>honestly</span>.
-      </>
-    ),
-    sub: "VO₂ max trend, MAF aerobic pace, decoupling and TSB — no paywall.",
-    capture: "captures/rs-3-analytics.png",
-    screen: <AnalyticsScreen {...s} />,
   },
   {
     id: "places",
@@ -75,25 +44,35 @@ export const SHOT_LIST: Shot[] = [
     headline: (
       <>
         A passport for the
-        <br /><span style={{ color: colors.accent }}>cities</span> you've run.
+        <br />{accent("cities")} you've run.
       </>
     ),
-    sub: "Forty-seven cities. Six countries. Every one of them stamped.",
-    capture: "captures/rs-4-places.png",
-    screen: <PlacesScreen {...s} />,
+    sub: "Every city and country you've run in, on one map.",
+    capture: "captures/rs-3-places.png",
   },
   {
     id: "stamps",
     eyebrow: "Stamp catalogue",
     headline: (
       <>
-        Earned by <span style={{ color: colors.accent }}>running</span>.
+        Earned by {accent("running")}.
         <br />Not by tapping.
       </>
     ),
-    sub: "Twenty-three stamps and counting — Common, Rare, Mythic.",
-    capture: "captures/rs-5-stamps.png",
-    screen: <StampsScreen {...s} />,
+    sub: "Common, Rare, and Mythic. Sub-3:45 marathon. Stamped.",
+    capture: "captures/rs-4-stamps.png",
+  },
+  {
+    id: "analytics",
+    eyebrow: "Statistics",
+    headline: (
+      <>
+        Read your training
+        <br />{accent("honestly")}.
+      </>
+    ),
+    sub: "Totals, a run heatmap, and every month at a glance. No cheerleading.",
+    capture: "captures/rs-5-analytics.png",
   },
   {
     id: "year",
@@ -101,12 +80,11 @@ export const SHOT_LIST: Shot[] = [
     headline: (
       <>
         Your year,
-        <br /><span style={{ color: colors.accent }}>stamped</span>.
+        <br />{accent("stamped")}.
       </>
     ),
-    sub: "Every run of the year, recapped into one shareable artifact.",
+    sub: "Every run of the year, recapped into an album worth sharing.",
     capture: "captures/rs-6-year.png",
-    screen: <YearScreen {...s} />,
   },
 ];
 
