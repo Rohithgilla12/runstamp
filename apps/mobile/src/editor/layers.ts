@@ -204,6 +204,66 @@ export function almanacPreset(): LayerStack {
   };
 }
 
+export function receiptPreset(): LayerStack {
+  return {
+    base: 'paper',
+    photo: { enabled: false, opacity: 1, duotone: false, placement: 'ticket-top' },
+    map: { enabled: false, opacity: 1, style: 'light' },
+    route: { enabled: true, opacity: 1, treatment: 'plain', strokeScale: 0.6 },
+    scrim: { mode: 'none', strength: 0 },
+  };
+}
+
+export function contactSheetPreset(): LayerStack {
+  return {
+    base: 'ink',
+    photo: { enabled: true, opacity: 1, duotone: false, placement: 'full' },
+    map: { enabled: false, opacity: 1, style: 'dark' },
+    route: { enabled: false, opacity: 1, treatment: 'signature', strokeScale: 1 },
+    scrim: { mode: 'none', strength: 0 },
+  };
+}
+
+export function libraryCardPreset(): LayerStack {
+  return {
+    base: 'paper',
+    photo: { enabled: false, opacity: 1, duotone: false, placement: 'full' },
+    map: { enabled: false, opacity: 1, style: 'light' },
+    route: { enabled: false, opacity: 1, treatment: 'signature', strokeScale: 1 },
+    scrim: { mode: 'none', strength: 0 },
+  };
+}
+
+export function telegramPreset(): LayerStack {
+  return {
+    base: 'paper',
+    photo: { enabled: false, opacity: 1, duotone: false, placement: 'full' },
+    map: { enabled: false, opacity: 1, style: 'light' },
+    route: { enabled: false, opacity: 1, treatment: 'signature', strokeScale: 1 },
+    scrim: { mode: 'none', strength: 0 },
+  };
+}
+
+export function blueprintPreset(): LayerStack {
+  return {
+    base: 'ink',
+    photo: { enabled: false, opacity: 1, duotone: false, placement: 'full' },
+    map: { enabled: false, opacity: 1, style: 'dark' },
+    route: { enabled: true, opacity: 1, treatment: 'signature', strokeScale: 0.7 },
+    scrim: { mode: 'none', strength: 0 },
+  };
+}
+
+export function fieldNotesPreset(): LayerStack {
+  return {
+    base: 'paper',
+    photo: { enabled: false, opacity: 1, duotone: false, placement: 'region-top' },
+    map: { enabled: true, opacity: 0.5, style: 'light' },
+    route: { enabled: true, opacity: 0.7, treatment: 'signature', strokeScale: 0.8 },
+    scrim: { mode: 'none', strength: 0 },
+  };
+}
+
 // Existing templates + 'none' derive their layer stack from FrameSpec so they
 // render as before: map leads, route on, no photo. A frame whose scrim is
 // 'transparent' (paper-forward layouts) maps to scrim 'none'.
@@ -246,6 +306,12 @@ export const LAYER_PRESETS: Record<LayoutId, LayerStack> = {
   medal: medalPreset(),
   ribbon: ribbonPreset(),
   almanac: almanacPreset(),
+  receipt: receiptPreset(),
+  'contact-sheet': contactSheetPreset(),
+  'library-card': libraryCardPreset(),
+  telegram: telegramPreset(),
+  blueprint: blueprintPreset(),
+  'field-notes': fieldNotesPreset(),
   postage: frameSpecToLayers(FRAMES.postage),
   postmark: frameSpecToLayers(FRAMES.postmark),
   boarding: frameSpecToLayers(FRAMES.boarding),

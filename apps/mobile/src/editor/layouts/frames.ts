@@ -12,6 +12,8 @@ const PAPER_WARM = '#f5eedf';
 const INK = '#14110d';
 const PRUSSIAN = '#0d2b45';
 const SCRIM_SOFT = 'rgba(14,13,11,0.32)';
+const BLUEPRINT = '#163c63';
+const KRAFT = '#b6946c';
 
 export const FRAMES: Partial<Record<LayoutId, FrameSpec>> = {
   // Signature: full-bleed photo with a signature route drawn over an ink field.
@@ -50,6 +52,18 @@ export const FRAMES: Partial<Record<LayoutId, FrameSpec>> = {
   ribbon:            { backdrop: INK,   inset: 0,  radius: 0, mapStyle: 'dark',  mapOpacity: 0.5, scrim: 'transparent' },
   // Almanac: photo upper band, ruled ephemeris page below.
   almanac:           { backdrop: PAPER, inset: 0,  radius: 0, mapStyle: 'light', mapOpacity: 0.3, scrim: 'transparent' },
+  // Receipt: paper slip on ink — the scaffolding masks the ink margins and torn edges.
+  receipt:           { backdrop: INK,   inset: 0,  radius: 0, mapStyle: 'light', mapOpacity: 1,   scrim: 'transparent' },
+  // Contact sheet: one framed print on black photo paper.
+  'contact-sheet':   { backdrop: INK,   inset: 0,  radius: 0, mapStyle: 'dark',  mapOpacity: 0.5, scrim: 'transparent' },
+  // Library card: the scrim tints the paper base to manila.
+  'library-card':    { backdrop: PAPER, inset: 0,  radius: 0, mapStyle: 'light', mapOpacity: 0.3, scrim: 'rgba(214,186,128,0.6)' },
+  // Telegram: plain paper form, no map.
+  telegram:          { backdrop: PAPER, inset: 0,  radius: 0, mapStyle: 'light', mapOpacity: 0.3, scrim: 'transparent' },
+  // Blueprint: the scrim turns the ink base deep blue under the route.
+  blueprint:         { backdrop: BLUEPRINT, inset: 0, radius: 0, mapStyle: 'dark', mapOpacity: 0.5, scrim: 'rgba(22,64,107,0.9)' },
+  // Field notes: kraft scrim over a faint light map.
+  'field-notes':     { backdrop: KRAFT, inset: 0,  radius: 0, mapStyle: 'light', mapOpacity: 0.5, scrim: 'rgba(168,128,82,0.8)' },
   // Stamp body: dark map fills the inset, paper perforations bite the edge.
   postage:   { backdrop: PAPER,      inset: 14, radius: 2,  mapStyle: 'dark',  mapOpacity: 1,    scrim: SCRIM_SOFT },
   // Postmark cancellation: faint dark map under a big ring + cream serif stats.

@@ -32,7 +32,13 @@ export type LayoutId =
   | 'vellum'
   | 'medal'
   | 'ribbon'
-  | 'almanac';
+  | 'almanac'
+  | 'receipt'
+  | 'contact-sheet'
+  | 'library-card'
+  | 'telegram'
+  | 'blueprint'
+  | 'field-notes';
 
 export type StickerKey =
   | 'distance' | 'pace' | 'time' | 'hr' | 'elev' | 'cal'

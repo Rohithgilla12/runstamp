@@ -21,6 +21,12 @@ import { VellumScaffolding } from './scaffolding/VellumScaffolding';
 import { MedalScaffolding } from './scaffolding/MedalScaffolding';
 import { RibbonScaffolding } from './scaffolding/RibbonScaffolding';
 import { AlmanacScaffolding } from './scaffolding/AlmanacScaffolding';
+import { ReceiptScaffolding } from './scaffolding/ReceiptScaffolding';
+import { ContactSheetScaffolding } from './scaffolding/ContactSheetScaffolding';
+import { LibraryCardScaffolding } from './scaffolding/LibraryCardScaffolding';
+import { TelegramScaffolding } from './scaffolding/TelegramScaffolding';
+import { BlueprintScaffolding } from './scaffolding/BlueprintScaffolding';
+import { FieldNotesScaffolding } from './scaffolding/FieldNotesScaffolding';
 import { PostageScaffolding } from './scaffolding/PostageScaffolding';
 import { PostmarkScaffolding } from './scaffolding/PostmarkScaffolding';
 import { BoardingScaffolding } from './scaffolding/BoardingScaffolding';
@@ -54,6 +60,12 @@ const SCAFFOLDING_BY_ID: Record<LayoutId, Layout['Scaffolding']> = {
   medal: MedalScaffolding,
   ribbon: RibbonScaffolding,
   almanac: AlmanacScaffolding,
+  receipt: ReceiptScaffolding,
+  'contact-sheet': ContactSheetScaffolding,
+  'library-card': LibraryCardScaffolding,
+  telegram: TelegramScaffolding,
+  blueprint: BlueprintScaffolding,
+  'field-notes': FieldNotesScaffolding,
   postage: PostageScaffolding,
   postmark: PostmarkScaffolding,
   boarding: BoardingScaffolding,

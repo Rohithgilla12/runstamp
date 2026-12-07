@@ -2,8 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { LAYOUT_META } from '../registry.data';
 
 describe('LAYOUT_META', () => {
-  it('contains 31 layouts', () => {
-    expect(LAYOUT_META).toHaveLength(31);
+  it('contains 37 layouts', () => {
+    expect(LAYOUT_META).toHaveLength(37);
+  });
+
+  it('includes the print-ephemera layouts, each seeded with distance', () => {
+    for (const id of ['receipt', 'contact-sheet', 'library-card', 'telegram', 'blueprint', 'field-notes'] as const) {
+      const l = LAYOUT_META.find((m) => m.id === id);
+      expect(l).toBeTruthy();
+      expect(l?.seed?.some((s) => s.key === 'distance')).toBe(true);
+    }
   });
 
   it('has unique ids', () => {

@@ -187,6 +187,43 @@ const almanacTheme: StickerTheme = {
   eyebrow: { color: 'rgba(20,17,13,0.5)', letterSpacing: 1.2 },
 };
 
+// Eyebrows on coloured paper run darker than the 0.5 ink used on plain paper to hold AA.
+const receiptTheme: StickerTheme = {
+  container: { backgroundColor: 'transparent', borderWidth: 0 },
+  text: { color: INK, fontFamily: 'monoMedium', textTransform: 'uppercase', letterSpacing: 0.5 },
+  eyebrow: { color: 'rgba(20,17,13,0.62)', letterSpacing: 1.4 },
+};
+
+const contactSheetTheme: StickerTheme = {
+  container: { backgroundColor: 'transparent', borderWidth: 0 },
+  text: { color: PAPER, fontFamily: 'monoSemi', letterSpacing: -0.3 },
+  eyebrow: { color: 'rgba(243,237,226,0.62)', letterSpacing: 1.4 },
+};
+
+const libraryCardTheme: StickerTheme = {
+  container: { backgroundColor: 'transparent', borderWidth: 0 },
+  text: { color: INK, fontFamily: 'monoMedium', letterSpacing: -0.2 },
+  eyebrow: { color: 'rgba(20,17,13,0.72)', letterSpacing: 1.2 },
+};
+
+const telegramTheme: StickerTheme = {
+  container: { backgroundColor: 'transparent', borderWidth: 0 },
+  text: { color: INK, fontFamily: 'monoMedium', textTransform: 'uppercase', letterSpacing: 0.6 },
+  eyebrow: { color: 'rgba(20,17,13,0.65)', letterSpacing: 1.4 },
+};
+
+const blueprintTheme: StickerTheme = {
+  container: { backgroundColor: 'transparent', borderWidth: 0 },
+  text: { color: '#e6eef5', fontFamily: 'monoMedium', textTransform: 'uppercase', letterSpacing: 0.6 },
+  eyebrow: { color: 'rgba(230,238,245,0.68)', letterSpacing: 1.6 },
+};
+
+const fieldNotesTheme: StickerTheme = {
+  container: { backgroundColor: 'transparent', borderWidth: 0 },
+  text: { color: INK, fontFamily: 'monoMedium', letterSpacing: -0.2 },
+  eyebrow: { color: 'rgba(20,17,13,0.8)', letterSpacing: 1.2 },
+};
+
 export const THEMES: Record<LayoutId, StickerTheme> = {
   none: noneTheme,
   signature: signatureTheme,
@@ -207,6 +244,12 @@ export const THEMES: Record<LayoutId, StickerTheme> = {
   medal: medalTheme,
   ribbon: ribbonTheme,
   almanac: almanacTheme,
+  receipt: receiptTheme,
+  'contact-sheet': contactSheetTheme,
+  'library-card': libraryCardTheme,
+  telegram: telegramTheme,
+  blueprint: blueprintTheme,
+  'field-notes': fieldNotesTheme,
   postage: postageTheme,
   postmark: postmarkTheme,
   boarding: boardingTheme,

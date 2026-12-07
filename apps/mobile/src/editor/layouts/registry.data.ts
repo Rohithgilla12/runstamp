@@ -231,6 +231,56 @@ const almanacSeed: StickerSeed[] = [
   { key: 'place',    x: 0.36, y: 0.92 },
 ];
 
+const receiptSeed: StickerSeed[] = [
+  { key: 'place',    x: 0.50, y: 0.18 },
+  { key: 'date',     x: 0.50, y: 0.225 },
+  { key: 'distance', x: 0.50, y: 0.36, scale: 1.3 },
+  { key: 'pace',     x: 0.32, y: 0.515 },
+  { key: 'time',     x: 0.68, y: 0.515 },
+];
+
+const contactSheetSeed: StickerSeed[] = [
+  { key: 'distance', x: 0.32, y: 0.68, scale: 1.3 },
+  { key: 'pace',     x: 0.26, y: 0.80 },
+  { key: 'time',     x: 0.52, y: 0.80 },
+  { key: 'date',     x: 0.78, y: 0.80 },
+  { key: 'place',    x: 0.30, y: 0.90 },
+];
+
+const libraryCardSeed: StickerSeed[] = [
+  { key: 'title',    x: 0.62, y: 0.165 },
+  { key: 'distance', x: 0.50, y: 0.29, scale: 1.3 },
+  { key: 'pace',     x: 0.30, y: 0.38 },
+  { key: 'time',     x: 0.70, y: 0.38 },
+  { key: 'date',     x: 0.21, y: 0.517 },
+  { key: 'place',    x: 0.66, y: 0.517 },
+];
+
+const telegramSeed: StickerSeed[] = [
+  { key: 'title',    x: 0.40, y: 0.23 },
+  { key: 'distance', x: 0.36, y: 0.38, scale: 1.3 },
+  { key: 'pace',     x: 0.28, y: 0.52 },
+  { key: 'time',     x: 0.62, y: 0.52 },
+  { key: 'place',    x: 0.37, y: 0.64 },
+  { key: 'date',     x: 0.76, y: 0.82 },
+];
+
+const blueprintSeed: StickerSeed[] = [
+  { key: 'place',    x: 0.30, y: 0.09 },
+  { key: 'distance', x: 0.725, y: 0.835, scale: 1.1 },
+  { key: 'pace',     x: 0.22, y: 0.83 },
+  { key: 'time',     x: 0.22, y: 0.92 },
+  { key: 'date',     x: 0.61, y: 0.93 },
+];
+
+const fieldNotesSeed: StickerSeed[] = [
+  { key: 'distance', x: 0.50, y: 0.19, scale: 1.25 },
+  { key: 'place',    x: 0.50, y: 0.31 },
+  { key: 'date',     x: 0.27, y: 0.41 },
+  { key: 'pace',     x: 0.52, y: 0.41 },
+  { key: 'time',     x: 0.76, y: 0.41 },
+];
+
 export const LAYOUT_META: LayoutMeta[] = [
   { id: 'none',      name: 'None' },
   { id: 'signature',       name: 'Signature',       seed: signatureSeed },
@@ -251,6 +301,12 @@ export const LAYOUT_META: LayoutMeta[] = [
   { id: 'medal',      name: 'Medal',      seed: medalSeed },
   { id: 'ribbon',     name: 'Ribbon',     seed: ribbonSeed },
   { id: 'almanac',    name: 'Almanac',    seed: almanacSeed },
+  { id: 'receipt',       name: 'Receipt',       seed: receiptSeed },
+  { id: 'contact-sheet', name: 'Contact sheet', seed: contactSheetSeed },
+  { id: 'library-card',  name: 'Library card',  seed: libraryCardSeed },
+  { id: 'telegram',      name: 'Telegram',      seed: telegramSeed },
+  { id: 'blueprint',     name: 'Blueprint',     seed: blueprintSeed },
+  { id: 'field-notes',   name: 'Field notes',   seed: fieldNotesSeed },
   { id: 'postage',   name: 'Postage',    seed: postageSeed },
   { id: 'postmark',  name: 'Postmark',   seed: postmarkSeed },
   { id: 'boarding',  name: 'Boarding',   seed: boardingSeed },

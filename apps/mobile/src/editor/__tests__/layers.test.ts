@@ -4,6 +4,8 @@ import {
   polaroidPreset, postcardPreset, ticketPreset, filmPreset, airmailPreset,
   journalPreset, exhibitPreset, bibPreset, tagPreset, posterPreset,
   silhouettePreset, vellumPreset, medalPreset, ribbonPreset, almanacPreset,
+  receiptPreset, contactSheetPreset, libraryCardPreset, telegramPreset,
+  blueprintPreset, fieldNotesPreset,
   frameSpecToLayers, paceToColor, LAYER_PRESETS,
   SPLIT_TOP_FRACTION, TICKET_TOP_FRACTION,
   scrimStepToLayer, layerToScrimStep, isLayerStackDirty,
@@ -140,6 +142,51 @@ describe('presets', () => {
     expect(s.base).toBe('paper');
     expect(s.photo.placement).toBe('region-top');
     expect(s.map.enabled).toBe(false);
+  });
+
+  it('receipt = paper slip, no photo, small route in the foot band', () => {
+    const s = receiptPreset();
+    expect(s.base).toBe('paper');
+    expect(s.photo.enabled).toBe(false);
+    expect(s.photo.placement).toBe('ticket-top');
+    expect(s.map.enabled).toBe(false);
+    expect(s.route.enabled).toBe(true);
+    expect(s.route.strokeScale).toBeLessThan(1);
+  });
+
+  it('contact sheet = full photo under the frame mask, route off, no scrim', () => {
+    const s = contactSheetPreset();
+    expect(s.photo.enabled).toBe(true);
+    expect(s.photo.placement).toBe('full');
+    expect(s.route.enabled).toBe(false);
+    expect(s.scrim.mode).toBe('none');
+  });
+
+  it('library card and telegram = plain paper forms with nothing underneath', () => {
+    for (const s of [libraryCardPreset(), telegramPreset()]) {
+      expect(s.base).toBe('paper');
+      expect(s.photo.enabled).toBe(false);
+      expect(s.map.enabled).toBe(false);
+      expect(s.route.enabled).toBe(false);
+    }
+  });
+
+  it('blueprint = route as the plan, map and photo off', () => {
+    const s = blueprintPreset();
+    expect(s.photo.enabled).toBe(false);
+    expect(s.map.enabled).toBe(false);
+    expect(s.route.enabled).toBe(true);
+    expect(FRAMES.blueprint?.scrim).not.toBe('transparent');
+  });
+
+  it('field notes = faint map and route in the lower band under a kraft scrim', () => {
+    const s = fieldNotesPreset();
+    expect(s.photo.enabled).toBe(false);
+    expect(s.photo.placement).toBe('region-top');
+    expect(s.map.enabled).toBe(true);
+    expect(s.map.opacity).toBeLessThan(1);
+    expect(s.route.enabled).toBe(true);
+    expect(FRAMES['field-notes']?.scrim).not.toBe('transparent');
   });
 });
 
