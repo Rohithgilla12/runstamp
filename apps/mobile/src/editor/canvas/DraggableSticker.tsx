@@ -1,6 +1,6 @@
 import React, { memo, useCallback, useMemo, useState } from 'react';
 import { Pressable, View, type LayoutChangeEvent } from 'react-native';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { Gesture, GestureDetector, type NativeGesture } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { distUnit, fmtDist, fmtPace, fmtTime } from '../../lib/format';
 import { useAppState } from '../../state/AppState';
@@ -103,6 +103,7 @@ interface DraggableStickerProps {
   onMove: (id: string, x: number, y: number) => void;
   onScale: (id: string, scale: number) => void;
   onRemove: (id: string) => void;
+  scrollGesture?: NativeGesture;
   theme: StickerTheme;
   frozen?: boolean;
 }
@@ -121,6 +122,7 @@ function DraggableStickerImpl({
   onMove,
   onScale,
   onRemove,
+  scrollGesture,
   theme,
   frozen = false,
 }: DraggableStickerProps) {
@@ -181,13 +183,18 @@ function DraggableStickerImpl({
         runOnJS(onScale)(stickerId, scale.value);
       });
 
+    if (scrollGesture) {
+      pan.blocksExternalGesture(scrollGesture);
+      pinch.blocksExternalGesture(scrollGesture);
+    }
+
     const tap = Gesture.Tap().onEnd(() => runOnJS(onSelect)(stickerId));
     const doubleTap = Gesture.Tap()
       .numberOfTaps(2)
       .onEnd(() => runOnJS(onRemove)(stickerId));
 
     return Gesture.Race(doubleTap, Gesture.Simultaneous(pan, pinch, tap));
-  }, [canvasW, canvasH, onSelect, onScale, onRemove, persist, stickerId, tx, ty, scale, startX, startY, startScale]);
+  }, [canvasW, canvasH, onSelect, onScale, onRemove, persist, scrollGesture, stickerId, tx, ty, scale, startX, startY, startScale]);
 
   let body: React.ReactNode = null;
   let width = 120;
@@ -400,10 +407,11 @@ function DraggableStickerImpl({
           .onEnd(() => {
             runOnJS(onScale)(stickerId, scale.value);
           });
+        if (scrollGesture) gesture.blocksExternalGesture(scrollGesture);
         return [corner, gesture] as const;
       }),
     ) as Record<ResizeCorner, ReturnType<typeof Gesture.Pan>>;
-  }, [boxH, onScale, onSelect, scale, startScale, stickerId, width]);
+  }, [boxH, onScale, onSelect, scale, scrollGesture, startScale, stickerId, width]);
 
   if (frozen) {
     return (

@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import * as FileSystem from 'expo-file-system';
@@ -39,7 +39,7 @@ export function EditorView({ route, navigation }: RootStackProps<'Editor'>) {
     () => (id ? activities.find((a) => a.id === id) : activities[0]),
     [activities, id],
   );
-  const { route: realRoute, rawLatLng, streams } = useActivityStreams(run?.id ?? null);
+  const { route: realRoute, rawLatLng, streams, loading: streamsLoading } = useActivityStreams(run?.id ?? null);
   const { splits } = useActivityDetail(run?.id ?? null);
   const live: LiveStreams = useMemo(() => {
     const hr = parseValueStream(streams.heartrate?.data);
@@ -59,6 +59,8 @@ export function EditorView({ route, navigation }: RootStackProps<'Editor'>) {
   ]);
   const [selected, setSelected] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
+  // Sticker gestures block this, so dragging a sticker never scrolls the page.
+  const scrollGesture = useMemo(() => Gesture.Native(), []);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [tmpUri, setTmpUri] = useState<string | null>(null);
   const [tmpSize, setTmpSize] = useState<number | null>(null);
@@ -167,6 +169,7 @@ export function EditorView({ route, navigation }: RootStackProps<'Editor'>) {
 
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: c.paper }}>
+      <GestureDetector gesture={scrollGesture}>
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 12 }}
@@ -228,6 +231,7 @@ export function EditorView({ route, navigation }: RootStackProps<'Editor'>) {
             onMove={moveSticker}
             onScale={scaleSticker}
             onRemove={removeSticker}
+            scrollGesture={scrollGesture}
             onTapPickPhoto={pickPhoto}
           />
         </View>
@@ -240,6 +244,7 @@ export function EditorView({ route, navigation }: RootStackProps<'Editor'>) {
           photoUri={photoUri}
           activeId={layoutId}
           onSelect={onPickLayout}
+          ready={!streamsLoading}
         />
 
         <LayerShelf
@@ -281,6 +286,7 @@ export function EditorView({ route, navigation }: RootStackProps<'Editor'>) {
           />
         </View>
       </ScrollView>
+      </GestureDetector>
 
       <ShareSheet
         visible={sheetOpen}

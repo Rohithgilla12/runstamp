@@ -3,6 +3,7 @@ import { AccessibilityInfo } from 'react-native';
 import Svg, { Circle, G, Path, Rect, Text as SvgText } from 'react-native-svg';
 import Animated, {
   Easing,
+  runOnJS,
   useAnimatedProps,
   useSharedValue,
   withDelay,
@@ -251,13 +252,13 @@ export function RouteMap({
   const progress = useSharedValue(0);
   const endDotOpacity = useSharedValue(0);
   const shouldAnimate = animate && !reduceMotion && pathLen > 0;
+  // Reanimated re-applies an animated node's props on every commit while it is
+  // mounted, which redraws this whole Svg. Mount them only while the trace runs.
+  const [settledPath, setSettledPath] = useState<string | null>(null);
+  const drawing = shouldAnimate && settledPath !== pathD;
 
   useEffect(() => {
-    if (!shouldAnimate) {
-      progress.value = 1;
-      endDotOpacity.value = 1;
-      return;
-    }
+    if (!shouldAnimate) return;
     progress.value = 0;
     endDotOpacity.value = 0;
     progress.value = withTiming(1, {
@@ -268,7 +269,9 @@ export function RouteMap({
     // Land the dot as the ink completes (~92% of the duration).
     endDotOpacity.value = withDelay(
       1010,
-      withTiming(1, { duration: 220, easing: Easing.out(Easing.quad) }),
+      withTiming(1, { duration: 220, easing: Easing.out(Easing.quad) }, (finished) => {
+        if (finished) runOnJS(setSettledPath)(pathD);
+      }),
     );
   }, [pathD, shouldAnimate, progress, endDotOpacity]);
 
@@ -317,31 +320,58 @@ export function RouteMap({
         <>
           {treatment === 'signature' && (
             // Soft paper halo under the route so the polyline pops against any backdrop.
+            drawing ? (
+              <AnimatedPath
+                d={pathD}
+                fill="none"
+                stroke={'#f3ede2'}
+                strokeWidth={routeStrokeWidth * 2.4}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                opacity={0.3}
+                strokeDasharray={`${pathLen} ${pathLen}`}
+                animatedProps={lineAnimatedProps}
+              />
+            ) : (
+              <Path
+                d={pathD}
+                fill="none"
+                stroke={'#f3ede2'}
+                strokeWidth={routeStrokeWidth * 2.4}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                opacity={0.3}
+              />
+            )
+          )}
+          {drawing ? (
             <AnimatedPath
               d={pathD}
               fill="none"
-              stroke={'#f3ede2'}
-              strokeWidth={routeStrokeWidth * 2.4}
+              stroke={a}
+              strokeWidth={routeStrokeWidth}
               strokeLinecap="round"
               strokeLinejoin="round"
-              opacity={0.3}
               strokeDasharray={`${pathLen} ${pathLen}`}
               animatedProps={lineAnimatedProps}
             />
+          ) : (
+            <Path
+              d={pathD}
+              fill="none"
+              stroke={a}
+              strokeWidth={routeStrokeWidth}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
           )}
-          <AnimatedPath
-            d={pathD}
-            fill="none"
-            stroke={a}
-            strokeWidth={routeStrokeWidth}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeDasharray={`${pathLen} ${pathLen}`}
-            animatedProps={lineAnimatedProps}
-          />
           <Circle cx={sx} cy={sy} r={6} fill="#fff" stroke={a} strokeWidth={2} />
           <Circle cx={sx} cy={sy} r={2.5} fill={a} />
-          <AnimatedCircle cx={ex} cy={ey} r={5} fill={a} animatedProps={endDotAnimatedProps} />
+          {drawing ? (
+            <AnimatedCircle cx={ex} cy={ey} r={5} fill={a} animatedProps={endDotAnimatedProps} />
+          ) : (
+            <Circle cx={ex} cy={ey} r={5} fill={a} />
+          )}
         </>
       )}
       {!isEmpty && treatment === 'pace-gradient' && (

@@ -2,6 +2,7 @@ import React, { forwardRef, memo, useMemo } from 'react';
 import { Image, Pressable, View } from 'react-native';
 import Svg, { Rect, Text as SvgText } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
+import type { NativeGesture } from 'react-native-gesture-handler';
 import { useColors } from '../../design/theme';
 import { useAppState } from '../../state/AppState';
 import { Icon } from '../../design/Icon';
@@ -28,6 +29,8 @@ interface Props {
   onMove: (id: string, x: number, y: number) => void;
   onScale: (id: string, s: number) => void;
   onRemove: (id: string) => void;
+  // The page's scroll gesture; sticker drags block it.
+  scrollGesture?: NativeGesture;
   onTapPickPhoto?: () => void;
   // Disable interactivity + hide empty-photo CTA. Used by LayoutThumbnail.
   frozen?: boolean;
@@ -37,7 +40,7 @@ interface Props {
 
 export const Canvas = memo(forwardRef<View, Props>(function Canvas(
   { run, layout, width, height, layers, photoUri, stickers, live, selected,
-    onSelect, onMove, onScale, onRemove, onTapPickPhoto, frozen, hideWatermark },
+    onSelect, onMove, onScale, onRemove, scrollGesture, onTapPickPhoto, frozen, hideWatermark },
   ref,
 ) {
   const c = useColors();
@@ -179,6 +182,7 @@ export const Canvas = memo(forwardRef<View, Props>(function Canvas(
           onMove={onMove}
           onScale={onScale}
           onRemove={onRemove}
+          scrollGesture={scrollGesture}
           frozen={frozen}
         />
       ))}
