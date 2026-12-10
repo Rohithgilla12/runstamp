@@ -7,16 +7,6 @@ import { Eyebrow, TText } from '../../design/typography';
 import { useAppState } from '../../state/AppState';
 import { formatRowDate, type Scope } from './period';
 
-export function Stat({ label, value, dark }: { label: string; value: string; dark?: boolean }) {
-  const c = useColors();
-  return (
-    <View style={{ flex: 1 }}>
-      <Eyebrow style={{ color: dark ? c.onInk3 : c.ink3 }}>{label}</Eyebrow>
-      <TText variant="monoMedium" style={{ fontSize: 18, color: dark ? c.paper : c.ink }}>{value}</TText>
-    </View>
-  );
-}
-
 export function StatTile({ label, value }: { label: string; value: string }) {
   const c = useColors();
   return (

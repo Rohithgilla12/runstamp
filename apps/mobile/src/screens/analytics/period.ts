@@ -1,6 +1,6 @@
 import type { Activity } from '../../data/models';
 import type { Period } from '../../analytics/compare';
-import { filterByWeek, labelWeek, stepWeek, weekKeyFor, type WeekKey } from '../../analytics/week';
+import { filterByWeek, labelWeek, startOfIsoWeek, stepWeek, weekKeyFor, type WeekKey } from '../../analytics/week';
 
 export type Scope = 'week' | 'month' | 'year' | 'all';
 
@@ -117,6 +117,22 @@ export function volumeReducer(p: VolumePeriod, action: VolumeAction): VolumePeri
     case 'stepCompare':
       return p.compare ? { ...p, compare: stepComparePeriod(p.compare, action.dir) } : p;
   }
+}
+
+const MAX_ALL_TIME_WEEKS = 52;
+const MS_PER_WEEK = 7 * 86_400_000;
+
+/** ISO weeks the weekly-volume card covers for a period, ending no later than today; null for the week scope or a future period. */
+export function weeklyWindow(p: VolumePeriod, firstRun: Date | null, today: Date): { end: Date; weeks: number } | null {
+  if (p.scope === 'week') return null;
+  const start = p.scope === 'month' ? new Date(p.year, p.month - 1, 1) : p.scope === 'year' ? new Date(p.year, 0, 1) : firstRun;
+  if (!start) return null;
+  const scopeEnd = p.scope === 'month' ? new Date(p.year, p.month, 0) : p.scope === 'year' ? new Date(p.year, 11, 31) : today;
+  const end = scopeEnd.getTime() > today.getTime() ? today : scopeEnd;
+  if (end.getTime() < start.getTime()) return null;
+  // Rounding absorbs the hour a DST change adds or removes between the two Mondays.
+  const weeks = Math.round((startOfIsoWeek(end).getTime() - startOfIsoWeek(start).getTime()) / MS_PER_WEEK) + 1;
+  return { end, weeks: p.scope === 'all' ? Math.min(MAX_ALL_TIME_WEEKS, weeks) : weeks };
 }
 
 export function canCompare(scope: Scope): boolean {

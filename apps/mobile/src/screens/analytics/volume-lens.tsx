@@ -3,14 +3,16 @@ import { ActivityIndicator, Alert, Pressable, Share, View } from 'react-native';
 import * as MediaLibrary from 'expo-media-library';
 import { captureRef } from 'react-native-view-shot';
 import type { Activity } from '../../data/models';
-import { distUnit, fmtDist, fmtTime } from '../../lib/format';
+import { distUnit, fmtDist, fmtDistShort, fmtTime } from '../../lib/format';
 import { delta, filterByPeriod } from '../../analytics/compare';
 import { sortByDateAsc } from '../../analytics/sortByDate';
 import { buildHeatmap } from '../../analytics/heatmap';
 import { computeStreaks } from '../../analytics/streaks';
 import { distanceHistogram } from '../../analytics/histogram';
 import { classifyAvgHr } from '../../analytics/hrZones';
-import { dailyKmForWeek } from '../../analytics/week';
+import { dailyKmForWeek, lastCompletedWeekEnd, parseLocalDate } from '../../analytics/week';
+import { biggestWeek, longRunShare, rampPct, rollingKm, weeklyVolume } from '../../analytics/volume';
+import { punchCard } from '../../analytics/punchcard';
 import { monthlyCumulative } from '../../analytics/cumulative';
 import { totalVerticalM, everests, comparison } from '../../analytics/climbing';
 import { Card, SectionHeader } from '../../design/atoms';
@@ -23,6 +25,8 @@ import { DailyBars } from '../../design/charts/DailyBars';
 import { CumulativeChart } from '../../design/charts/CumulativeChart';
 import { MonthCalendarDots } from '../../design/charts/MonthCalendarDots';
 import { WeeklyBars } from '../../design/charts/WeeklyBars';
+import { WeeklyVolumeCard } from '../../design/charts/WeeklyVolumeCard';
+import { PunchCardCard } from '../../design/charts/PunchCardCard';
 import { PERIOD_SHARE_HEIGHT, PERIOD_SHARE_WIDTH, PeriodShareCard, type PeriodSummary } from '../../design/PeriodShareCard';
 import { CHART_SHARE_FRAME_HEIGHT, CHART_SHARE_FRAME_WIDTH, ChartShareFrame } from '../../design/ChartShareFrame';
 import { VideoExportModal } from '../share/VideoExportModal';
@@ -33,7 +37,6 @@ import { Eyebrow, TText } from '../../design/typography';
 import { useAppState } from '../../state/AppState';
 import { NoneInScope, Row, StatTile, StepperButton } from './atoms';
 import { AnalyticsFilters, DEFAULT_FILTERS, filtersAreActive, type Filters } from './filters';
-import { LifetimeHero, ScopedHero } from './hero';
 import {
   aggregate,
   canCompare,
@@ -42,9 +45,11 @@ import {
   labelPeriod,
   labelVolumePeriod,
   MONTH_NAMES,
+  type Aggregate,
   type Scope,
   type VolumeAction,
   type VolumePeriod,
+  weeklyWindow,
 } from './period';
 
 // Render the export at 3x logical so captureRef downsamples to a crisp 1080-wide MP4.
@@ -236,6 +241,24 @@ function VolumeContent({ activities, period, filters, today }: {
   const cumulative = useMemo(() => monthlyCumulative(filteredByLens.map((a) => ({ date: a.date, distance: a.distance }))), [filteredByLens]);
   const longestRunKm = useMemo(() => inScope.reduce((max, a) => Math.max(max, a.distance), 0), [inScope]);
   const climbM = useMemo(() => totalVerticalM(inScope.map((a) => ({ elev: a.elev }))), [inScope]);
+  const punch = useMemo(() => punchCard(inScope), [inScope]);
+  const biggest = useMemo(() => biggestWeek(inScope), [inScope]);
+  const weekly = useMemo(() => {
+    const firstRun = filteredByLens.length > 0 ? parseLocalDate(filteredByLens[0].date) : null;
+    const win = weeklyWindow(period, firstRun, today);
+    if (!win) return null;
+    // Three lead weeks so the first bar's 4-week average has a full window behind it.
+    const LEAD = 3;
+    const series = weeklyVolume(filteredByLens, win.end, win.weeks + LEAD);
+    const weeks = series.slice(LEAD);
+    return {
+      weeks,
+      ramp: rollingKm(series, 4).slice(LEAD),
+      rampNow: rampPct(weeklyVolume(filteredByLens, lastCompletedWeekEnd(win.end, today), 5)),
+      longShare: longRunShare(weeks),
+      label: scope === 'all' ? `Last ${weeks.length} weeks` : labelVolumePeriod(period),
+    };
+  }, [filteredByLens, period, scope, today]);
 
   const periodB = useMemo(() => (compare ? filterByPeriod(filteredByLens, compare) : null), [filteredByLens, compare]);
   const aggB = useMemo(() => (periodB ? aggregate(periodB) : null), [periodB]);
@@ -310,7 +333,7 @@ function VolumeContent({ activities, period, filters, today }: {
             </View>
           </View>
         </Card>
-      ) : scope !== 'all' ? <ScopedHero scope={scope} agg={scoped} year={year} month={month} week={week} /> : <LifetimeHero agg={scoped} />}
+      ) : <TotalsStrip agg={scoped} />}
 
       {scoped.runs > 0 && (
         <View style={{ flexDirection: 'row', marginTop: 14, gap: 8 }}>
@@ -475,6 +498,23 @@ function VolumeContent({ activities, period, filters, today }: {
         </View>
       )}
 
+      {weekly && (
+        <View style={{ marginTop: 12 }}>
+          <WeeklyVolumeCard
+            weeks={weekly.weeks}
+            ramp={weekly.ramp}
+            rampNowPct={weekly.rampNow}
+            longRunShare={weekly.longShare}
+            biggest={biggest}
+            periodLabel={weekly.label}
+          />
+        </View>
+      )}
+
+      <View style={{ marginTop: 12 }}>
+        <PunchCardCard card={punch} periodLabel={labelVolumePeriod(period)} />
+      </View>
+
       {(scope === 'year' || scope === 'all') && (
         <>
           <SectionHeader title="Streaks" />
@@ -509,5 +549,31 @@ function CompareDelta({ a, b }: { a: number; b: number }) {
     <TText variant="mono" style={{ fontSize: 10, color: positive ? c.moss : c.ink2, marginTop: 2 }}>
       {positive ? '' : '↓ '}{sign}{Math.round(d.abs)} km{d.pct === null ? '' : ` · ${sign}${d.pct}%`}
     </TText>
+  );
+}
+
+function TotalsStrip({ agg }: { agg: Aggregate }) {
+  const c = useColors();
+  const { units } = useAppState();
+  const hours = agg.totalSec / 3600;
+  const climb = agg.elevM >= 10_000 ? `${(agg.elevM / 1000).toFixed(1)}k` : Math.round(agg.elevM).toLocaleString();
+  const cells: readonly { label: string; value: string; unit?: string }[] = [
+    { label: distUnit(units).toUpperCase(), value: fmtDistShort(agg.totalKm, units) },
+    { label: 'RUNS', value: String(agg.runs) },
+    { label: 'HOURS', value: hours < 10 ? hours.toFixed(1) : String(Math.round(hours)) },
+    { label: 'CLIMB', value: climb, unit: 'm' },
+  ];
+  return (
+    <View style={{ flexDirection: 'row', borderTopWidth: 1, borderBottomWidth: 1, borderColor: c.line, paddingVertical: 10 }}>
+      {cells.map((cell, i) => (
+        <View key={cell.label} style={{ flex: 1, paddingLeft: i === 0 ? 0 : 10, borderLeftWidth: i === 0 ? 0 : 1, borderLeftColor: c.line }}>
+          <Eyebrow style={{ fontSize: 9.5 }}>{cell.label}</Eyebrow>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 2, marginTop: 2 }}>
+            <TText variant="monoMedium" style={{ fontSize: 17, color: c.ink, letterSpacing: -0.5 }}>{cell.value}</TText>
+            {cell.unit && <TText style={{ fontSize: 10, color: c.ink3 }}>{cell.unit}</TText>}
+          </View>
+        </View>
+      ))}
+    </View>
   );
 }

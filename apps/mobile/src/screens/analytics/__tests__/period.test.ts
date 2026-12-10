@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { initialVolumePeriod, isCurrentPeriod, labelVolumePeriod, volumeReducer, type VolumePeriod } from '../period';
+import { initialVolumePeriod, isCurrentPeriod, labelVolumePeriod, volumeReducer, weeklyWindow, type VolumePeriod } from '../period';
 
 const TODAY = new Date(2026, 11, 10);
 
@@ -50,6 +50,35 @@ describe('isCurrentPeriod', () => {
     expect(isCurrentPeriod(week, TODAY)).toBe(true);
     expect(isCurrentPeriod(volumeReducer(week, { type: 'step', dir: -1 }), TODAY)).toBe(false);
     expect(isCurrentPeriod(volumeReducer(at({ scope: 'year' }), { type: 'step', dir: -1 }), TODAY)).toBe(false);
+  });
+});
+
+describe('weeklyWindow', () => {
+  const ymd = (d: Date) => [d.getFullYear(), d.getMonth() + 1, d.getDate()];
+
+  it('stops the current month at today', () => {
+    // Dec 1 2026 is a Tuesday (week of Nov 30); Dec 10 is in the week of Dec 7.
+    const w = weeklyWindow(at({ scope: 'month' }), null, TODAY);
+    expect(w && ymd(w.end)).toEqual([2026, 12, 10]);
+    expect(w?.weeks).toBe(2);
+  });
+
+  it('covers every ISO week a past year touches', () => {
+    // 2025 runs from the week of Dec 30 2024 to the week of Dec 29 2025.
+    const w = weeklyWindow(at({ scope: 'year', year: 2025 }), null, TODAY);
+    expect(w && ymd(w.end)).toEqual([2025, 12, 31]);
+    expect(w?.weeks).toBe(53);
+  });
+
+  it('caps all-time at 52 weeks and needs a first run', () => {
+    expect(weeklyWindow(at({ scope: 'all' }), new Date(2022, 0, 3), TODAY)?.weeks).toBe(52);
+    expect(weeklyWindow(at({ scope: 'all' }), new Date(2026, 10, 30), TODAY)?.weeks).toBe(2);
+    expect(weeklyWindow(at({ scope: 'all' }), null, TODAY)).toBeNull();
+  });
+
+  it('is null for the week scope and for a period that has not started', () => {
+    expect(weeklyWindow(at({ scope: 'week' }), null, TODAY)).toBeNull();
+    expect(weeklyWindow(at({ scope: 'month', year: 2027, month: 1 }), null, TODAY)).toBeNull();
   });
 });
 
