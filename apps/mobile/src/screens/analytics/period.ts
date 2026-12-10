@@ -1,6 +1,6 @@
 import type { Activity } from '../../data/models';
 import type { Period } from '../../analytics/compare';
-import { filterByWeek, type WeekKey } from '../../analytics/week';
+import { filterByWeek, labelWeek, stepWeek, weekKeyFor, type WeekKey } from '../../analytics/week';
 
 export type Scope = 'week' | 'month' | 'year' | 'all';
 
@@ -69,4 +69,75 @@ export function stepComparePeriod(p: Period, dir: 1 | -1): Period {
 export function labelPeriod(p: Period): string {
   if (p.kind === 'year') return String(p.year);
   return `${MONTH_NAMES[p.month - 1]} ${p.year}`;
+}
+
+export interface VolumePeriod {
+  scope: Scope;
+  year: number;
+  /** 1..12 */
+  month: number;
+  week: WeekKey;
+  /** Null while compare is off; only ever set for the year and month scopes. */
+  compare: Period | null;
+}
+
+export type VolumeAction =
+  | { type: 'scope'; scope: Scope }
+  | { type: 'step'; dir: 1 | -1 }
+  | { type: 'today'; today: Date }
+  | { type: 'toggleCompare' }
+  | { type: 'stepCompare'; dir: 1 | -1 };
+
+export function initialVolumePeriod(today: Date): VolumePeriod {
+  return { scope: 'year', year: today.getFullYear(), month: today.getMonth() + 1, week: weekKeyFor(today), compare: null };
+}
+
+export function volumeReducer(p: VolumePeriod, action: VolumeAction): VolumePeriod {
+  switch (action.type) {
+    case 'scope':
+      return { ...p, scope: action.scope, compare: null };
+    case 'step': {
+      if (p.scope === 'year') return { ...p, year: p.year + action.dir, compare: null };
+      if (p.scope === 'month') {
+        let month = p.month + action.dir;
+        let year = p.year;
+        if (month < 1) { month = 12; year -= 1; }
+        else if (month > 12) { month = 1; year += 1; }
+        return { ...p, year, month, compare: null };
+      }
+      if (p.scope === 'week') return { ...p, week: stepWeek(p.week, action.dir), compare: null };
+      return p;
+    }
+    case 'today':
+      return { ...p, year: action.today.getFullYear(), month: action.today.getMonth() + 1, week: weekKeyFor(action.today) };
+    case 'toggleCompare':
+      if (p.compare) return { ...p, compare: null };
+      if (p.scope !== 'year' && p.scope !== 'month') return p;
+      return { ...p, compare: defaultComparePeriod(p.scope, p.year, p.month) };
+    case 'stepCompare':
+      return p.compare ? { ...p, compare: stepComparePeriod(p.compare, action.dir) } : p;
+  }
+}
+
+export function canCompare(scope: Scope): boolean {
+  return scope === 'year' || scope === 'month';
+}
+
+export function isCurrentPeriod(p: VolumePeriod, today: Date): boolean {
+  const w = weekKeyFor(today);
+  switch (p.scope) {
+    case 'year': return p.year === today.getFullYear();
+    case 'month': return p.year === today.getFullYear() && p.month === today.getMonth() + 1;
+    case 'week': return p.week.isoYear === w.isoYear && p.week.isoWeek === w.isoWeek;
+    case 'all': return true;
+  }
+}
+
+export function labelVolumePeriod(p: VolumePeriod): string {
+  switch (p.scope) {
+    case 'year': return String(p.year);
+    case 'month': return `${MONTH_NAMES[p.month - 1]} ${p.year}`;
+    case 'week': return labelWeek(p.week);
+    case 'all': return 'Lifetime';
+  }
 }
