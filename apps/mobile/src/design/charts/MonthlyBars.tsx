@@ -5,6 +5,7 @@ import { useColors } from '../theme';
 import { ChartTooltip } from './ChartTooltip';
 import { LegendChip, LegendRow } from './ChartLegend';
 import { staggeredT } from './reveal';
+import { FONT } from '../fonts';
 
 interface Props {
   values: number[];
@@ -62,7 +63,7 @@ export function MonthlyBars({ values, compare, progress }: Props) {
             );
           })}
           {MONTHS.map((m, i) => (
-            <SvgText key={`l${i}`} x={LEFT + i * slot + slot / 2} y={H - 6} fontSize={9} fill={c.ink3} textAnchor="middle" fontFamily="JetBrainsMono-Regular">
+            <SvgText key={`l${i}`} x={LEFT + i * slot + slot / 2} y={H - 6} fontSize={9} fill={c.ink3} textAnchor="middle" fontFamily={FONT.mono}>
               {m}
             </SvgText>
           ))}

@@ -5,6 +5,7 @@ import type { HeatmapGrid, HeatmapDay } from '../../analytics/heatmap';
 import { useColors } from '../theme';
 import { TText } from '../typography';
 import { staggeredT } from './reveal';
+import { FONT } from '../fonts';
 
 interface Props {
   grid: HeatmapGrid;
@@ -80,13 +81,13 @@ export function HeatmapCalendar({ grid, ghost, onSelectDay, progress }: Props) {
   const svg = (
     <Svg width={W} height={H}>
       {monthTicks.map((t, i) => (
-        <SvgText key={i} x={t.x} y={10} fontSize={8} fill={c.ink3} fontFamily="JetBrainsMono-Regular">
+        <SvgText key={i} x={t.x} y={10} fontSize={8} fill={c.ink3} fontFamily={FONT.mono}>
           {t.label}
         </SvgText>
       ))}
       {WEEKDAY_LABELS.map((l, i) =>
         l ? (
-          <SvgText key={i} x={0} y={TOP + i * step + cell * 0.8} fontSize={7} fill={c.ink3} fontFamily="JetBrainsMono-Regular">
+          <SvgText key={i} x={0} y={TOP + i * step + cell * 0.8} fontSize={7} fill={c.ink3} fontFamily={FONT.mono}>
             {l}
           </SvgText>
         ) : null

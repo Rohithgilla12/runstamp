@@ -25,6 +25,13 @@ export function distUnit(units: Units = 'km'): string {
   return units === 'mi' ? 'mi' : 'km';
 }
 
+/** Distance for tiles and axes: one decimal under 100, whole and comma-grouped above. */
+export function fmtDistShort(km: number, units: Units = 'km'): string {
+  const v = units === 'mi' ? km / 1.609 : km;
+  if (v < 99.95) return v.toFixed(1);
+  return String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+
 export function paceUnit(units: Units = 'km'): string {
   return units === 'mi' ? '/mi' : '/km';
 }

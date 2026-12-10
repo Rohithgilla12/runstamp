@@ -8,6 +8,7 @@ import { Eyebrow, TText } from '../typography';
 import { ChartShareButton, useChartShare } from './useChartShare';
 import { ChartInfoButton } from './ChartInfoButton';
 import { ChartTooltip } from './ChartTooltip';
+import { FONT } from '../fonts';
 
 interface Props {
   series: Vo2Point[];
@@ -98,7 +99,7 @@ export function Vo2MaxCard({ series, current, delta28d }: Props) {
                   return (
                     <React.Fragment key={i}>
                       <Line x1={LEFT} y1={yy} x2={W - RIGHT} y2={yy} stroke={c.line2} strokeWidth={0.6} />
-                      <SvgText x={LEFT - 4} y={yy + 3} fontSize={8} fill={c.ink3} textAnchor="end" fontFamily="JetBrainsMono-Regular">
+                      <SvgText x={LEFT - 4} y={yy + 3} fontSize={8} fill={c.ink3} textAnchor="end" fontFamily={FONT.mono}>
                         {v.toFixed(0)}
                       </SvgText>
                     </React.Fragment>
@@ -110,8 +111,8 @@ export function Vo2MaxCard({ series, current, delta28d }: Props) {
                 <Circle cx={x(lastIdx)} cy={y(last.value)} r={3.4} fill={c.accent} />
                 <Circle cx={x(lastIdx)} cy={y(last.value)} r={5.4} fill="none" stroke={c.accent} strokeWidth={0.6} opacity={0.5} />
 
-                <SvgText x={LEFT} y={H - 6} fontSize={9} fill={c.ink3} fontFamily="JetBrainsMono-Regular">{firstDate}</SvgText>
-                <SvgText x={W - RIGHT} y={H - 6} fontSize={9} fill={c.ink3} textAnchor="end" fontFamily="JetBrainsMono-Regular">{lastDate}</SvgText>
+                <SvgText x={LEFT} y={H - 6} fontSize={9} fill={c.ink3} fontFamily={FONT.mono}>{firstDate}</SvgText>
+                <SvgText x={W - RIGHT} y={H - 6} fontSize={9} fill={c.ink3} textAnchor="end" fontFamily={FONT.mono}>{lastDate}</SvgText>
               </Svg>
               <ChartTooltip
                 series={series}

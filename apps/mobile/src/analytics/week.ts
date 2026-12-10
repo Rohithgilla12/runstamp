@@ -26,8 +26,7 @@ export function startOfIsoWeek(d: Date): Date {
 
 export function weekKeyFor(d: Date): WeekKey {
   const start = startOfIsoWeek(d);
-  const end = new Date(start.getTime() + 6 * MS_PER_DAY);
-  end.setHours(23, 59, 59, 999);
+  const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6, 23, 59, 59, 999);
   // ISO week number: Thursday in the same week determines the year.
   const thursday = new Date(start.getTime() + 3 * MS_PER_DAY);
   const isoYear = thursday.getFullYear();
@@ -39,8 +38,7 @@ export function weekKeyFor(d: Date): WeekKey {
 
 /** Step forward or backward by `dir` weeks. */
 export function stepWeek(w: WeekKey, dir: 1 | -1): WeekKey {
-  const next = new Date(w.start.getTime() + dir * 7 * MS_PER_DAY);
-  return weekKeyFor(next);
+  return weekKeyFor(new Date(w.start.getFullYear(), w.start.getMonth(), w.start.getDate() + dir * 7));
 }
 
 /** Human label e.g. "W20 · May 12 – 18" (same-month) or "Apr 28 – May 4". */
@@ -77,4 +75,33 @@ export function dailyKmForWeek(rows: readonly { date: string; distance: number }
     if (dayIndex >= 0 && dayIndex < 7) out[dayIndex] += r.distance;
   }
   return out;
+}
+
+/** Local midnight for a YYYY-MM-DD date string. */
+export function parseLocalDate(iso: string): Date {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+/** The `count` ISO weeks ending with the week containing `end`, oldest first. */
+export function trailingWeeks(end: Date, count: number): WeekKey[] {
+  const last = startOfIsoWeek(end);
+  const out: WeekKey[] = [];
+  for (let i = count - 1; i >= 0; i--) {
+    out.push(weekKeyFor(new Date(last.getFullYear(), last.getMonth(), last.getDate() - 7 * i)));
+  }
+  return out;
+}
+
+/** Maps a YYYY-MM-DD date to its index in `weeks`, or -1 when outside them. */
+export function weekIndexer(weeks: readonly WeekKey[]): (iso: string) => number {
+  const byStart = new Map(weeks.map((w, i) => [w.start.getTime(), i]));
+  return (iso) => byStart.get(startOfIsoWeek(parseLocalDate(iso)).getTime()) ?? -1;
+}
+
+/** Sunday closing the last ISO week that had finished by `now`, never later than the week of `asOf`. */
+export function lastCompletedWeekEnd(asOf: Date, now: Date): Date {
+  const w = weekKeyFor(asOf);
+  if (w.end.getTime() <= now.getTime()) return w.end;
+  return new Date(w.start.getFullYear(), w.start.getMonth(), w.start.getDate() - 1, 23, 59, 59, 999);
 }

@@ -3,7 +3,7 @@ import { Alert, Pressable, Share, View } from 'react-native';
 import * as MediaLibrary from 'expo-media-library';
 import { captureRef } from 'react-native-view-shot';
 import { useColors } from './theme';
-import { Eyebrow, TText } from './typography';
+import { TText } from './typography';
 import { Card } from './atoms';
 import { Icon } from './Icon';
 import { RunstampMark } from './RunstampMark';
@@ -91,9 +91,10 @@ export function ShareableChartCard({ title, subtitle, children, shareMessage, ex
       <View ref={captureViewRef} collapsable={false} style={{ backgroundColor: c.paper }}>
         <Card style={{ backgroundColor: c.paper2 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 10 }}>
-            <View style={{ flex: 1 }}>
+            {/* Right padding keeps the title clear of the share buttons laid over this corner. */}
+            <View style={{ flex: 1, paddingRight: videoFrame ? 76 : 40 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Eyebrow style={{ color: c.ink3 }}>{title.toUpperCase()}</Eyebrow>
+                <TText variant="serifItalic" style={{ fontSize: 19, lineHeight: 22, color: c.ink }}>{title}</TText>
                 {explanation && <ChartInfoButton explanation={explanation} />}
               </View>
               {subtitle && (

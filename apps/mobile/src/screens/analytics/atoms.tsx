@@ -5,17 +5,8 @@ import { fmtDist, fmtTime } from '../../lib/format';
 import { useColors } from '../../design/theme';
 import { Eyebrow, TText } from '../../design/typography';
 import { useAppState } from '../../state/AppState';
+import { parseLocalDate } from '../../analytics/week';
 import { formatRowDate, type Scope } from './period';
-
-export function Stat({ label, value, dark }: { label: string; value: string; dark?: boolean }) {
-  const c = useColors();
-  return (
-    <View style={{ flex: 1 }}>
-      <Eyebrow style={{ color: dark ? c.onInk3 : c.ink3 }}>{label}</Eyebrow>
-      <TText variant="monoMedium" style={{ fontSize: 18, color: dark ? c.paper : c.ink }}>{value}</TText>
-    </View>
-  );
-}
 
 export function StatTile({ label, value }: { label: string; value: string }) {
   const c = useColors();
@@ -56,7 +47,7 @@ export function Row({ a }: { a: Activity }) {
     }}>
       <View style={{ flex: 1 }}>
         <TText style={{ fontSize: 13, fontWeight: '500', color: c.ink }} numberOfLines={1}>{a.title}</TText>
-        <TText style={{ fontSize: 10, color: c.ink3 }}>{formatRowDate(new Date(a.date))}</TText>
+        <TText style={{ fontSize: 10, color: c.ink3 }}>{formatRowDate(parseLocalDate(a.date))}</TText>
       </View>
       <View style={{ alignItems: 'flex-end' }}>
         <TText variant="monoMedium" style={{ fontSize: 14, color: c.ink }}>{fmtDist(a.distance, units)}</TText>

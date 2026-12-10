@@ -3,6 +3,7 @@ import {
   dailyKmForWeek,
   filterByWeek,
   labelWeek,
+  lastCompletedWeekEnd,
   startOfIsoWeek,
   stepWeek,
   weekKeyFor,
@@ -96,5 +97,26 @@ describe('dailyKmForWeek', () => {
       k,
     );
     expect(km).toEqual([5, 3, 0, 0, 0, 0, 21]);
+  });
+});
+
+describe('lastCompletedWeekEnd', () => {
+  const ymd = (d: Date) => [d.getFullYear(), d.getMonth() + 1, d.getDate()];
+
+  it('steps back to the previous Sunday while the current week is running', () => {
+    // Thursday 2026-12-10; the week of Dec 7 – 13 is half done.
+    const now = new Date(2026, 11, 10, 9, 0);
+    expect(ymd(lastCompletedWeekEnd(now, now))).toEqual([2026, 12, 6]);
+  });
+
+  it('treats Sunday afternoon as an unfinished week', () => {
+    const now = new Date(2026, 11, 13, 15, 0);
+    expect(ymd(lastCompletedWeekEnd(now, now))).toEqual([2026, 12, 6]);
+  });
+
+  it('keeps the week of a past date once that week has finished', () => {
+    // Saturday 2026-01-31 sits in the week of Jan 26 – Feb 1.
+    const end = lastCompletedWeekEnd(new Date(2026, 0, 31), new Date(2026, 11, 10));
+    expect(ymd(end)).toEqual([2026, 2, 1]);
   });
 });

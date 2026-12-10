@@ -8,6 +8,7 @@ import { Eyebrow, TText } from '../typography';
 import { ChartShareButton, useChartShare } from './useChartShare';
 import { ChartInfoButton } from './ChartInfoButton';
 import { ChartTooltip } from './ChartTooltip';
+import { FONT } from '../fonts';
 
 interface Props {
   series: AcwrPoint[];
@@ -107,7 +108,7 @@ export function ACWRCard({ series, current, risk }: Props) {
                       x1={LEFT} y1={y(v)} x2={W - RIGHT} y2={y(v)}
                       stroke={c.line2} strokeWidth={v === 1.0 ? 0.9 : 0.4}
                     />
-                    <SvgText x={LEFT - 4} y={y(v) + 3} fontSize={8} fill={c.ink3} textAnchor="end" fontFamily="JetBrainsMono-Regular">
+                    <SvgText x={LEFT - 4} y={y(v) + 3} fontSize={8} fill={c.ink3} textAnchor="end" fontFamily={FONT.mono}>
                       {v.toFixed(1)}
                     </SvgText>
                   </React.Fragment>
@@ -134,8 +135,8 @@ export function ACWRCard({ series, current, risk }: Props) {
                 <Circle cx={x(tail.length - 1)} cy={y(last.acwr)} r={3} fill={c.accent} />
                 <Circle cx={x(tail.length - 1)} cy={y(last.acwr)} r={5} fill="none" stroke={c.accent} strokeWidth={0.8} opacity={0.6} />
 
-                <SvgText x={LEFT} y={H - 6} fontSize={9} fill={c.ink3} fontFamily="JetBrainsMono-Regular">{firstDate}</SvgText>
-                <SvgText x={W - RIGHT} y={H - 6} fontSize={9} fill={c.ink3} textAnchor="end" fontFamily="JetBrainsMono-Regular">{lastDate}</SvgText>
+                <SvgText x={LEFT} y={H - 6} fontSize={9} fill={c.ink3} fontFamily={FONT.mono}>{firstDate}</SvgText>
+                <SvgText x={W - RIGHT} y={H - 6} fontSize={9} fill={c.ink3} textAnchor="end" fontFamily={FONT.mono}>{lastDate}</SvgText>
               </Svg>
               <ChartTooltip
                 series={tail}
