@@ -10,6 +10,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { CITY_FALLBACK, CONTINENTS, toXY, type LonLat } from './worldGeometry';
 import { useColors } from './theme';
+import { FONT } from './fonts';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const PIN_EASE = Easing.bezier(0.22, 1, 0.36, 1);
@@ -146,7 +147,7 @@ export function WorldMap({ cities, width, onCityPress, animate = true }: Props) 
         })}
 
         {/* Cardinal labels (subtle) */}
-        <G fill={c.ink3} fontSize={4.5} fontFamily="JetBrainsMono-Regular" opacity={0.5}>
+        <G fill={c.ink3} fontSize={4.5} fontFamily={FONT.mono} opacity={0.5}>
           <SvgText x={180} y={4.5} textAnchor="middle">N</SvgText>
           <SvgText x={180} y={178.5} textAnchor="middle">S</SvgText>
           <SvgText x={3} y={92} textAnchor="start">W</SvgText>

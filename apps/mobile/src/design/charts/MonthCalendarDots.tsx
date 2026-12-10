@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import Svg, { Circle, Text as SvgText } from 'react-native-svg';
 import { useColors } from '../theme';
+import { FONT } from '../fonts';
 
 interface Props {
   year: number;
@@ -21,7 +22,7 @@ export function MonthCalendarDots({ year, month, kmByDate }: Props) {
   return (
     <Svg width={W} height={H}>
       {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => (
-        <SvgText key={i} x={i * CELL + CELL / 2} y={12} fontSize={9} fill={c.ink3} textAnchor="middle" fontFamily="JetBrainsMono-Regular">
+        <SvgText key={i} x={i * CELL + CELL / 2} y={12} fontSize={9} fill={c.ink3} textAnchor="middle" fontFamily={FONT.mono}>
           {d}
         </SvgText>
       ))}
@@ -36,7 +37,7 @@ export function MonthCalendarDots({ year, month, kmByDate }: Props) {
         return (
           <React.Fragment key={idx}>
             <Circle cx={cx} cy={cy - 3} r={r} fill={fill} />
-            <SvgText x={cx} y={cy + 10} fontSize={8} fill={c.ink3} textAnchor="middle" fontFamily="JetBrainsMono-Regular">
+            <SvgText x={cx} y={cy + 10} fontSize={8} fill={c.ink3} textAnchor="middle" fontFamily={FONT.mono}>
               {cell.day}
             </SvgText>
           </React.Fragment>

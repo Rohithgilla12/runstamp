@@ -20,6 +20,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Circle, G, Line, Path, Text as SvgText } from 'react-native-svg';
 import { useColors } from '../design/theme';
+import { FONT } from '../design/fonts';
 import { Eyebrow, TText } from '../design/typography';
 import { SunMark } from '../design/SunMark';
 import { Icon } from '../design/Icon';
@@ -706,7 +707,7 @@ function WaxSeal({ year, accent, ink }: { year: number; accent: string; ink: str
           x={r}
           y={r + 18}
           textAnchor="middle"
-          fontFamily="JetBrainsMono-Bold"
+          fontFamily={FONT.monoSemibold}
         >
           {String(year).slice(-2)}
         </SvgText>

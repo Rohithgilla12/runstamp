@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import Svg, { Rect, Text as SvgText } from 'react-native-svg';
 import { useColors } from '../theme';
 import { ChartTooltip } from './ChartTooltip';
+import { FONT } from '../fonts';
 
 interface Props {
   /** 7 values, Monday first. Sunday last. */
@@ -60,7 +61,7 @@ export function DailyBars({ values }: Props) {
             fontSize={10}
             fill={i === todayMonFirst ? c.accent : c.ink3}
             textAnchor="middle"
-            fontFamily="JetBrainsMono-Regular"
+            fontFamily={FONT.mono}
           >
             {d}
           </SvgText>

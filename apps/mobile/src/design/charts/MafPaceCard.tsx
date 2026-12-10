@@ -8,6 +8,7 @@ import { Eyebrow, TText } from '../typography';
 import { ChartShareButton, useChartShare } from './useChartShare';
 import { ChartInfoButton } from './ChartInfoButton';
 import { ChartTooltip } from './ChartTooltip';
+import { FONT } from '../fonts';
 
 interface Props {
   series: MafPoint[];
@@ -118,7 +119,7 @@ export function MafPaceCard({ series, mafHrThreshold, improvementSec, needsBirth
                 {yTicks.map((v, i) => (
                   <React.Fragment key={i}>
                     <Line x1={LEFT} y1={y(v)} x2={W - RIGHT} y2={y(v)} stroke={c.line2} strokeWidth={0.6} />
-                    <SvgText x={LEFT - 4} y={y(v) + 3} fontSize={8} fill={c.ink3} textAnchor="end" fontFamily="JetBrainsMono-Regular">
+                    <SvgText x={LEFT - 4} y={y(v) + 3} fontSize={8} fill={c.ink3} textAnchor="end" fontFamily={FONT.mono}>
                       {fmtPace(v)}
                     </SvgText>
                   </React.Fragment>
@@ -131,8 +132,8 @@ export function MafPaceCard({ series, mafHrThreshold, improvementSec, needsBirth
                 ))}
                 <Circle cx={x(series.length - 1)} cy={y(last.meanPaceSecPerKm)} r={6.4} fill="none" stroke={c.accent} strokeWidth={0.6} opacity={0.5} />
 
-                <SvgText x={LEFT} y={H - 6} fontSize={9} fill={c.ink3} fontFamily="JetBrainsMono-Regular">{formatMonthShort(series[0].month)}</SvgText>
-                <SvgText x={W - RIGHT} y={H - 6} fontSize={9} fill={c.ink3} textAnchor="end" fontFamily="JetBrainsMono-Regular">{formatMonthShort(last.month)}</SvgText>
+                <SvgText x={LEFT} y={H - 6} fontSize={9} fill={c.ink3} fontFamily={FONT.mono}>{formatMonthShort(series[0].month)}</SvgText>
+                <SvgText x={W - RIGHT} y={H - 6} fontSize={9} fill={c.ink3} textAnchor="end" fontFamily={FONT.mono}>{formatMonthShort(last.month)}</SvgText>
               </Svg>
               <ChartTooltip
                 series={series}

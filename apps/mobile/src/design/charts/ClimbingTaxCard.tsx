@@ -8,6 +8,7 @@ import { Eyebrow, TText } from '../typography';
 import { ChartShareButton, useChartShare } from './useChartShare';
 import { ChartInfoButton } from './ChartInfoButton';
 import { ChartTooltip } from './ChartTooltip';
+import { FONT } from '../fonts';
 
 interface Props {
   series: GapTaxPoint[];
@@ -84,8 +85,8 @@ export function ClimbingTaxCard({ series, lifetimeAvgSec }: Props) {
               <Svg width={W} height={H}>
                 {/* Zero line — "perfectly flat" reference */}
                 <Line x1={LEFT} y1={zeroY} x2={W - RIGHT} y2={zeroY} stroke={c.line2} strokeWidth={0.8} strokeDasharray="2 3" />
-                <SvgText x={LEFT - 4} y={zeroY + 3} fontSize={8} fill={c.ink3} textAnchor="end" fontFamily="JetBrainsMono-Regular">0</SvgText>
-                <SvgText x={LEFT - 4} y={y(yMax) + 3} fontSize={8} fill={c.ink3} textAnchor="end" fontFamily="JetBrainsMono-Regular">{`+${Math.round(yMax)}`}</SvgText>
+                <SvgText x={LEFT - 4} y={zeroY + 3} fontSize={8} fill={c.ink3} textAnchor="end" fontFamily={FONT.mono}>0</SvgText>
+                <SvgText x={LEFT - 4} y={y(yMax) + 3} fontSize={8} fill={c.ink3} textAnchor="end" fontFamily={FONT.mono}>{`+${Math.round(yMax)}`}</SvgText>
 
                 <Path d={d} fill="none" stroke={c.accent} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
                 {series.map((p, i) => (
@@ -93,8 +94,8 @@ export function ClimbingTaxCard({ series, lifetimeAvgSec }: Props) {
                 ))}
                 <Circle cx={x(series.length - 1)} cy={y(last.meanTaxSecPerKm)} r={6.4} fill="none" stroke={c.accent} strokeWidth={0.6} opacity={0.5} />
 
-                <SvgText x={LEFT} y={H - 6} fontSize={9} fill={c.ink3} fontFamily="JetBrainsMono-Regular">{formatMonthShort(series[0].month)}</SvgText>
-                <SvgText x={W - RIGHT} y={H - 6} fontSize={9} fill={c.ink3} textAnchor="end" fontFamily="JetBrainsMono-Regular">{formatMonthShort(last.month)}</SvgText>
+                <SvgText x={LEFT} y={H - 6} fontSize={9} fill={c.ink3} fontFamily={FONT.mono}>{formatMonthShort(series[0].month)}</SvgText>
+                <SvgText x={W - RIGHT} y={H - 6} fontSize={9} fill={c.ink3} textAnchor="end" fontFamily={FONT.mono}>{formatMonthShort(last.month)}</SvgText>
               </Svg>
               <ChartTooltip
                 series={series}

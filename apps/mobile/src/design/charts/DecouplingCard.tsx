@@ -8,6 +8,7 @@ import { Eyebrow, TText } from '../typography';
 import { ChartShareButton, useChartShare } from './useChartShare';
 import { ChartInfoButton } from './ChartInfoButton';
 import { ChartTooltip } from './ChartTooltip';
+import { FONT } from '../fonts';
 
 interface Props {
   series: DecouplingPoint[];
@@ -98,7 +99,7 @@ export function DecouplingCard({ series, recent }: Props) {
                 {yTicks.map((v, i) => (
                   <React.Fragment key={i}>
                     <Line x1={LEFT} y1={y(v)} x2={W - RIGHT} y2={y(v)} stroke={c.line2} strokeWidth={v === 0 ? 0.9 : 0.4} />
-                    <SvgText x={LEFT - 4} y={y(v) + 3} fontSize={8} fill={c.ink3} textAnchor="end" fontFamily="JetBrainsMono-Regular">
+                    <SvgText x={LEFT - 4} y={y(v) + 3} fontSize={8} fill={c.ink3} textAnchor="end" fontFamily={FONT.mono}>
                       {v > 0 ? '+' : ''}{v}
                     </SvgText>
                   </React.Fragment>
@@ -113,8 +114,8 @@ export function DecouplingCard({ series, recent }: Props) {
                 {/* Last-point ring accent */}
                 <Circle cx={x(series.length - 1)} cy={y(last.decouplingPct)} r={5} fill="none" stroke={c.accent} strokeWidth={0.8} opacity={0.6} />
 
-                <SvgText x={LEFT} y={H - 6} fontSize={9} fill={c.ink3} fontFamily="JetBrainsMono-Regular">{firstDate}</SvgText>
-                <SvgText x={W - RIGHT} y={H - 6} fontSize={9} fill={c.ink3} textAnchor="end" fontFamily="JetBrainsMono-Regular">{lastDate}</SvgText>
+                <SvgText x={LEFT} y={H - 6} fontSize={9} fill={c.ink3} fontFamily={FONT.mono}>{firstDate}</SvgText>
+                <SvgText x={W - RIGHT} y={H - 6} fontSize={9} fill={c.ink3} textAnchor="end" fontFamily={FONT.mono}>{lastDate}</SvgText>
               </Svg>
               <ChartTooltip
                 series={series}

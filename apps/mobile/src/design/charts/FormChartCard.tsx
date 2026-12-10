@@ -8,6 +8,7 @@ import { Eyebrow, TText } from '../typography';
 import { ChartShareButton, useChartShare } from './useChartShare';
 import { ChartInfoButton } from './ChartInfoButton';
 import { ChartTooltip } from './ChartTooltip';
+import { FONT } from '../fonts';
 
 interface Props {
   series: LoadPoint[];
@@ -107,7 +108,7 @@ export function FormChartCard({ series, isHrBased, needsHrProfile, onTapProfile 
                 {loadTicks.map((v, i) => (
                   <React.Fragment key={`l${i}`}>
                     <Line x1={LEFT} y1={yLoad(v)} x2={W - RIGHT} y2={yLoad(v)} stroke={c.line2} strokeWidth={0.4} />
-                    <SvgText x={LEFT - 4} y={yLoad(v) + 3} fontSize={8} fill={c.ink3} textAnchor="end" fontFamily="JetBrainsMono-Regular">
+                    <SvgText x={LEFT - 4} y={yLoad(v) + 3} fontSize={8} fill={c.ink3} textAnchor="end" fontFamily={FONT.mono}>
                       {v.toFixed(0)}
                     </SvgText>
                   </React.Fragment>
@@ -115,9 +116,9 @@ export function FormChartCard({ series, isHrBased, needsHrProfile, onTapProfile 
 
                 {/* TSB zero line (right axis) */}
                 <Line x1={LEFT} y1={zeroY} x2={W - RIGHT} y2={zeroY} stroke={c.line} strokeWidth={0.8} strokeDasharray="2 3" />
-                <SvgText x={W - RIGHT + 4} y={zeroY + 3} fontSize={8} fill={c.ink3} fontFamily="JetBrainsMono-Regular">0</SvgText>
-                <SvgText x={W - RIGHT + 4} y={yTsb(tsbExtent) + 3} fontSize={8} fill={c.ink3} fontFamily="JetBrainsMono-Regular">+{Math.round(tsbExtent)}</SvgText>
-                <SvgText x={W - RIGHT + 4} y={yTsb(-tsbExtent) + 3} fontSize={8} fill={c.ink3} fontFamily="JetBrainsMono-Regular">−{Math.round(tsbExtent)}</SvgText>
+                <SvgText x={W - RIGHT + 4} y={zeroY + 3} fontSize={8} fill={c.ink3} fontFamily={FONT.mono}>0</SvgText>
+                <SvgText x={W - RIGHT + 4} y={yTsb(tsbExtent) + 3} fontSize={8} fill={c.ink3} fontFamily={FONT.mono}>+{Math.round(tsbExtent)}</SvgText>
+                <SvgText x={W - RIGHT + 4} y={yTsb(-tsbExtent) + 3} fontSize={8} fill={c.ink3} fontFamily={FONT.mono}>−{Math.round(tsbExtent)}</SvgText>
 
                 {/* TSB filled areas */}
                 <Path d={tsbPos} fill={c.moss} opacity={0.12} />
@@ -135,8 +136,8 @@ export function FormChartCard({ series, isHrBased, needsHrProfile, onTapProfile 
                 <Circle cx={x(tail.length - 1)} cy={yLoad(last.atl)} r={2.4} fill={c.ink2} />
                 <Circle cx={x(tail.length - 1)} cy={yTsb(last.tsb)} r={2.4} fill={c.ink} />
 
-                <SvgText x={LEFT} y={H - 6} fontSize={9} fill={c.ink3} fontFamily="JetBrainsMono-Regular">{firstDate}</SvgText>
-                <SvgText x={W - RIGHT} y={H - 6} fontSize={9} fill={c.ink3} textAnchor="end" fontFamily="JetBrainsMono-Regular">{lastDate}</SvgText>
+                <SvgText x={LEFT} y={H - 6} fontSize={9} fill={c.ink3} fontFamily={FONT.mono}>{firstDate}</SvgText>
+                <SvgText x={W - RIGHT} y={H - 6} fontSize={9} fill={c.ink3} textAnchor="end" fontFamily={FONT.mono}>{lastDate}</SvgText>
               </Svg>
               <ChartTooltip
                 series={tail}
