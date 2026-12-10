@@ -41,9 +41,11 @@ function loadRow(acwr: number, rampPct: number | null): BriefRow {
     text = 'Well down on your 4-week average, below the safe band.';
   } else if (acwr <= t.safeHigh) {
     status = 'good';
+    // Direction follows ACWR, the number the status comes from, so the words cannot contradict the dot.
+    const hundredths = Math.round(acwr * 100);
     text =
-      rampPct === null || Math.round(rampPct) === 0 ? 'Level with your 4-week average, inside the safe band.'
-      : rampPct > 0 ? 'Up on your 4-week average, inside the safe band.'
+      hundredths === 100 ? 'Level with your 4-week average, inside the safe band.'
+      : hundredths > 100 ? 'Up on your 4-week average, inside the safe band.'
       : 'Down on your 4-week average, inside the safe band.';
   } else if (acwr <= t.watchAbove) {
     status = 'neutral';

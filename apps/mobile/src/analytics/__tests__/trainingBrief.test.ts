@@ -47,9 +47,20 @@ describe('load row', () => {
     expect(row('load', { acwr: 1.51 }).status).toBe('watch');
   });
 
-  it('describes the ramp direction inside the safe band', () => {
-    expect(row('load', { acwr: 1.1, rampPct: 12 }).text).toBe('Up on your 4-week average, inside the safe band.');
-    expect(row('load', { acwr: 1.0, rampPct: -12 }).text).toBe('Down on your 4-week average, inside the safe band.');
+  it('takes its direction words from ACWR, not the km ramp', () => {
+    expect(row('load', { acwr: 1.1, rampPct: -12 }).text).toBe('Up on your 4-week average, inside the safe band.');
+    expect(row('load', { acwr: 0.9, rampPct: 12 }).text).toBe('Down on your 4-week average, inside the safe band.');
+    expect(row('load', { acwr: 1.1, rampPct: null }).text).toBe('Up on your 4-week average, inside the safe band.');
+  });
+
+  it('reads an ACWR that displays as 1.00 as level', () => {
+    expect(row('load', { acwr: 1.004, rampPct: 30 }).text).toBe('Level with your 4-week average, inside the safe band.');
+    expect(row('load', { acwr: 0.996, rampPct: -30 }).text).toBe('Level with your 4-week average, inside the safe band.');
+    expect(row('load', { acwr: 1.006 }).text).toBe('Up on your 4-week average, inside the safe band.');
+  });
+
+  it('keeps the km ramp as the caption even when it disagrees with ACWR', () => {
+    expect(row('load', { acwr: 1.1, rampPct: -12 }).caption).toBe('−12% km vs 4-wk avg');
   });
 
   it('formats the ACWR value and the signed ramp caption', () => {
