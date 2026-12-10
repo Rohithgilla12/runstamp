@@ -2,9 +2,14 @@ interface Dated { date: string }
 
 const MS_PER_DAY = 86_400_000;
 
-function toLocalMidnight(iso: string): number {
+// Calendar day numbers, not local midnights: a DST change makes one local day 23 or 25 hours long.
+function dayNumber(y: number, m: number, d: number): number {
+  return Date.UTC(y, m - 1, d) / MS_PER_DAY;
+}
+
+function toDayNumber(iso: string): number {
   const [y, m, d] = iso.split('-').map(Number);
-  return new Date(y, m - 1, d).getTime();
+  return dayNumber(y, m, d);
 }
 
 export function computeStreaks(rows: readonly Dated[], ref: Date = new Date()): {
@@ -12,12 +17,12 @@ export function computeStreaks(rows: readonly Dated[], ref: Date = new Date()): 
 } {
   if (rows.length === 0) return { current: 0, longest: 0 };
 
-  const days = Array.from(new Set(rows.map((r) => toLocalMidnight(r.date)))).sort((a, b) => a - b);
+  const days = Array.from(new Set(rows.map((r) => toDayNumber(r.date)))).sort((a, b) => a - b);
 
   let longest = 1;
   let run = 1;
   for (let i = 1; i < days.length; i++) {
-    if (days[i] === days[i - 1] + MS_PER_DAY) {
+    if (days[i] === days[i - 1] + 1) {
       run += 1;
       if (run > longest) longest = run;
     } else {
@@ -25,14 +30,14 @@ export function computeStreaks(rows: readonly Dated[], ref: Date = new Date()): 
     }
   }
 
-  const today = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate()).getTime();
-  const yesterday = today - MS_PER_DAY;
+  const today = dayNumber(ref.getFullYear(), ref.getMonth() + 1, ref.getDate());
+  const yesterday = today - 1;
   const last = days[days.length - 1];
   let current = 0;
   if (last === today || last === yesterday) {
     current = 1;
     for (let i = days.length - 2; i >= 0; i--) {
-      if (days[i] === days[i + 1] - MS_PER_DAY) current += 1;
+      if (days[i] === days[i + 1] - 1) current += 1;
       else break;
     }
   }
