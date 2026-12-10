@@ -26,8 +26,7 @@ export function startOfIsoWeek(d: Date): Date {
 
 export function weekKeyFor(d: Date): WeekKey {
   const start = startOfIsoWeek(d);
-  const end = new Date(start.getTime() + 6 * MS_PER_DAY);
-  end.setHours(23, 59, 59, 999);
+  const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6, 23, 59, 59, 999);
   // ISO week number: Thursday in the same week determines the year.
   const thursday = new Date(start.getTime() + 3 * MS_PER_DAY);
   const isoYear = thursday.getFullYear();
@@ -39,8 +38,7 @@ export function weekKeyFor(d: Date): WeekKey {
 
 /** Step forward or backward by `dir` weeks. */
 export function stepWeek(w: WeekKey, dir: 1 | -1): WeekKey {
-  const next = new Date(w.start.getTime() + dir * 7 * MS_PER_DAY);
-  return weekKeyFor(next);
+  return weekKeyFor(new Date(w.start.getFullYear(), w.start.getMonth(), w.start.getDate() + dir * 7));
 }
 
 /** Human label e.g. "W20 · May 12 – 18" (same-month) or "Apr 28 – May 4". */
