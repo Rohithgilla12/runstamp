@@ -110,3 +110,102 @@ LIMIT 1`, userID, d.meters).Scan(&id, &elapsed, &startedAt)
 	}
 	return out, nil
 }
+
+type bestEffortHistoryEntry struct {
+	bestEffort
+	City    string `json:"city"`
+	Country string `json:"country"`
+}
+
+type bestEffortHistoryResponse struct {
+	Efforts []bestEffortHistoryEntry `json:"efforts"`
+}
+
+type bestEffortHistoryRow struct {
+	activityID  string
+	distanceM   int
+	timeSeconds int
+	startedAt   time.Time
+	city        *string
+	country     *string
+}
+
+// History returns every per-activity best effort at the PR distances, oldest first.
+func (h *BestEffortsHandler) History(w http.ResponseWriter, r *http.Request) {
+	vt, ok := auth.FromContext(r.Context())
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "missing authentication")
+		return
+	}
+	user, err := h.Users.FindByFirebaseUID(r.Context(), vt.UID)
+	if err != nil {
+		h.Log.Error("best-efforts history: load user", "err", err)
+		writeError(w, http.StatusInternalServerError, "failed to load user")
+		return
+	}
+	if user == nil {
+		writeError(w, http.StatusNotFound, "user not provisioned")
+		return
+	}
+
+	rows, err := h.loadHistory(r.Context(), user.ID)
+	if err != nil {
+		h.Log.Error("best-efforts history: load", "err", err, "user_id", user.ID)
+		writeError(w, http.StatusInternalServerError, "failed to load best-effort history")
+		return
+	}
+	writeJSON(w, http.StatusOK, bestEffortHistoryResponse{Efforts: toHistoryEntries(rows)})
+}
+
+func (h *BestEffortsHandler) loadHistory(ctx context.Context, userID string) ([]bestEffortHistoryRow, error) {
+	meters := make([]int32, len(prDistances))
+	for i, d := range prDistances {
+		meters[i] = int32(d.meters)
+	}
+	rows, err := h.Pool.Query(ctx, `
+SELECT a.id, abe.distance_m, abe.time_seconds, a.started_at, a.location_city, a.location_country
+FROM activities a
+JOIN activity_best_efforts abe ON abe.activity_id = a.id
+WHERE a.user_id = $1
+  AND a.dupe_of IS NULL
+  AND a.sport = 'run'
+  AND abe.distance_m = ANY($2::int[])
+ORDER BY a.started_at ASC, abe.distance_m ASC`, userID, meters)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (bestEffortHistoryRow, error) {
+		var r bestEffortHistoryRow
+		err := row.Scan(&r.activityID, &r.distanceM, &r.timeSeconds, &r.startedAt, &r.city, &r.country)
+		return r, err
+	})
+}
+
+func toHistoryEntries(rows []bestEffortHistoryRow) []bestEffortHistoryEntry {
+	labels := make(map[int]string, len(prDistances))
+	for _, d := range prDistances {
+		labels[d.meters] = d.label
+	}
+	out := make([]bestEffortHistoryEntry, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, bestEffortHistoryEntry{
+			bestEffort: bestEffort{
+				DistanceM:   r.distanceM,
+				Label:       labels[r.distanceM],
+				TimeSeconds: r.timeSeconds,
+				AchievedAt:  r.startedAt.UTC().Format(time.RFC3339),
+				ActivityID:  r.activityID,
+			},
+			City:    derefOrEmpty(r.city),
+			Country: derefOrEmpty(r.country),
+		})
+	}
+	return out
+}
+
+func derefOrEmpty(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
+}

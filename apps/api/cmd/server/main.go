@@ -325,6 +325,7 @@ func main() {
 			r.Get("/stamps", stampsHandler.List)
 			r.Post("/stamps/reevaluate", stampsHandler.Reevaluate)
 			r.Get("/best-efforts", bestEffortsHandler.List)
+			r.Get("/best-efforts/history", bestEffortsHandler.History)
 			r.Get("/coverage/{city}", coverageHandler.Get)
 			r.Post("/places/backfill", placesHandler.Backfill)
 			r.Get("/privacy-zones", privacyZonesHandler.List)
