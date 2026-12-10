@@ -3,10 +3,24 @@ import { describe, expect, it } from 'vitest';
 import {
   distUnit,
   fmtDist,
+  fmtDistShort,
   fmtPace,
   fmtTime,
   paceUnit,
 } from '../format';
+
+describe('fmtDistShort', () => {
+  it('keeps one decimal below 100 and rounds above', () => {
+    expect(fmtDistShort(42.25)).toBe('42.3');
+    expect(fmtDistShort(99.96)).toBe('100');
+    expect(fmtDistShort(2814.4)).toBe('2,814');
+    expect(fmtDistShort(1234567)).toBe('1,234,567');
+  });
+
+  it('converts to miles first', () => {
+    expect(fmtDistShort(16.09, 'mi')).toBe('10.0');
+  });
+});
 
 describe('fmtPace', () => {
   it('formats sec/km as M:SS by default', () => {

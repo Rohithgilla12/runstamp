@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { biggestMonth, biggestWeek, longRunShare, rampPct, weeklyVolume, type WeekVolume } from '../volume';
+import { biggestMonth, biggestWeek, longRunShare, rampPct, rollingKm, weeklyVolume, type WeekVolume } from '../volume';
 import { weekKeyFor } from '../week';
 
 function run(date: string, distance: number, seconds = distance * 330) {
@@ -120,5 +120,16 @@ describe('biggestMonth', () => {
 
   it('returns null with no runs', () => {
     expect(biggestMonth([])).toBeNull();
+  });
+});
+
+describe('rollingKm', () => {
+  it('averages each week with the weeks before it, up to the window', () => {
+    expect(rollingKm(series([10, 20, 30, 40, 50]), 4)).toEqual([10, 15, 20, 25, 35]);
+  });
+
+  it('returns one value per week and nothing for an empty series', () => {
+    expect(rollingKm(series([8]), 4)).toEqual([8]);
+    expect(rollingKm([], 4)).toEqual([]);
   });
 });

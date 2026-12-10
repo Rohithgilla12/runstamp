@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { efficiencySeries, efficiencyTrendPct, metresPerBeat } from '../efficiency';
+import { dayOffset, efficiencySeries, efficiencyTrend, efficiencyTrendPct, metresPerBeat } from '../efficiency';
 
 // hrMax 190 / resting 60: Z2 tops out at 151 bpm, so < 151 is easy.
 const HR_MAX = 190;
@@ -89,5 +89,35 @@ describe('efficiencyTrendPct', () => {
   it('returns null when every point shares one day', () => {
     const sameDay = [1, 1.1, 1.2, 1.3].map((value) => ({ date: '2026-05-30', value }));
     expect(efficiencyTrendPct(sameDay, 6, now)).toBeNull();
+  });
+});
+
+describe('efficiencyTrend', () => {
+  const now = new Date(2026, 4, 31, 18, 0);
+  const pts = [
+    { date: '2026-04-26', value: 1.007 },
+    { date: '2026-05-03', value: 1.014 },
+    { date: '2026-05-17', value: 1.028 },
+    { date: '2026-05-31', value: 1.042 },
+  ];
+
+  it('returns the fitted line ends behind the reported percent', () => {
+    const t = efficiencyTrend(pts, 6, now);
+    expect(t?.fromDay).toBe(-42);
+    expect(t?.start).toBeCloseTo(1.0);
+    expect(t?.end).toBeCloseTo(1.042);
+    expect(t?.pct).toBeCloseTo(efficiencyTrendPct(pts, 6, now) ?? NaN);
+  });
+
+  it('is null whenever efficiencyTrendPct is null', () => {
+    expect(efficiencyTrend(pts.slice(1), 6, now)).toBeNull();
+  });
+});
+
+describe('dayOffset', () => {
+  it('counts calendar days back from today', () => {
+    const now = new Date(2026, 4, 31, 23, 30);
+    expect(dayOffset('2026-05-31', now)).toBe(0);
+    expect(dayOffset('2026-05-01', now)).toBe(-30);
   });
 });

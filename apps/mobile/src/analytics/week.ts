@@ -98,3 +98,10 @@ export function weekIndexer(weeks: readonly WeekKey[]): (iso: string) => number 
   const byStart = new Map(weeks.map((w, i) => [w.start.getTime(), i]));
   return (iso) => byStart.get(startOfIsoWeek(parseLocalDate(iso)).getTime()) ?? -1;
 }
+
+/** Sunday closing the last ISO week that had finished by `now`, never later than the week of `asOf`. */
+export function lastCompletedWeekEnd(asOf: Date, now: Date): Date {
+  const w = weekKeyFor(asOf);
+  if (w.end.getTime() <= now.getTime()) return w.end;
+  return new Date(w.start.getFullYear(), w.start.getMonth(), w.start.getDate() - 1, 23, 59, 59, 999);
+}

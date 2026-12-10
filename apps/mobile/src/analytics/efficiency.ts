@@ -41,19 +41,36 @@ function dayNumber(y: number, monthIndex: number, d: number): number {
   return Date.UTC(y, monthIndex, d) / MS_PER_DAY;
 }
 
+export interface EfficiencyTrend {
+  /** Fitted change across the window relative to the fitted start, in percent. */
+  pct: number;
+  /** Day offset of the window start from today (negative). */
+  fromDay: number;
+  /** Fitted metres per beat at the window start and at today. */
+  start: number;
+  end: number;
+}
+
 /** Fitted % change over the last `weeks` weeks, from a least-squares line; null under 4 points. */
 export function efficiencyTrendPct(
   series: readonly EfficiencyPoint[],
   weeks = 6,
   now: Date = new Date(),
 ): number | null {
-  const today = dayNumber(now.getFullYear(), now.getMonth(), now.getDate());
+  return efficiencyTrend(series, weeks, now)?.pct ?? null;
+}
+
+/** Least-squares line over the last `weeks` weeks, the same fit efficiencyTrendPct reports. */
+export function efficiencyTrend(
+  series: readonly EfficiencyPoint[],
+  weeks = 6,
+  now: Date = new Date(),
+): EfficiencyTrend | null {
   const span = weeks * 7;
   const xs: number[] = [];
   const ys: number[] = [];
   for (const p of series) {
-    const [y, m, d] = p.date.split('-').map(Number);
-    const x = dayNumber(y, m - 1, d) - today;
+    const x = dayOffset(p.date, now);
     if (x <= -span || x > 0) continue;
     xs.push(x);
     ys.push(p.value);
@@ -73,5 +90,16 @@ export function efficiencyTrendPct(
   const slope = sxy / sxx;
   const fittedStart = meanY + slope * (-span - meanX);
   if (fittedStart <= 0) return null;
-  return ((slope * span) / fittedStart) * 100;
+  return {
+    pct: ((slope * span) / fittedStart) * 100,
+    fromDay: -span,
+    start: fittedStart,
+    end: fittedStart + slope * span,
+  };
+}
+
+/** Day offset of a YYYY-MM-DD date from `now`'s calendar day (0 today, negative before). */
+export function dayOffset(iso: string, now: Date): number {
+  const [y, m, d] = iso.split('-').map(Number);
+  return dayNumber(y, m - 1, d) - dayNumber(now.getFullYear(), now.getMonth(), now.getDate());
 }

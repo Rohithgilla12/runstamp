@@ -45,6 +45,14 @@ export function rampPct(series: readonly WeekVolume[], window = 4): number | nul
   return ((last - baseline) / baseline) * 100;
 }
 
+/** Mean km of each week and the up to `window - 1` weeks before it. */
+export function rollingKm(series: readonly WeekVolume[], window = 4): number[] {
+  return series.map((_, i) => {
+    const slice = series.slice(Math.max(0, i - window + 1), i + 1);
+    return slice.reduce((s, w) => s + w.km, 0) / slice.length;
+  });
+}
+
 /** Fraction of total km that came from each week's longest run. */
 export function longRunShare(series: readonly WeekVolume[]): number | null {
   let km = 0;
