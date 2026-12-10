@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
   Alert,
@@ -31,26 +31,22 @@ import { shareExportedVideo } from '../services/videoExport';
 import { useActivities } from '../state/useActivities';
 import { useActivityStreams } from '../state/useActivityStreams';
 import { useStamps, type CatalogStamp } from '../state/useStamps';
+import { useBestEfforts } from '../state/useBestEfforts';
 import { useAppState } from '../state/AppState';
-import type { Activity } from '../data/models';
 import { distUnit } from '../lib/format';
-import { computeYearStats, filterEarnedInYear, fmtRecapDist, type YearStats } from '../lib/yearStats';
+import { computeYearRecap, filterEarnedInYear, fmtRecapDist, recapPanels, type RecapPanel } from '../lib/yearStats';
+import { parseLocalDate } from '../analytics/week';
 import type { RootStackProps } from '../nav/types';
+import { PAGE_EASE, fmtDayMonth, type PanelProps } from './year-in-stamps/shared';
+import { MonthsPanel } from './year-in-stamps/MonthsPanel';
+import { RhythmPanel } from './year-in-stamps/RhythmPanel';
+import { ConsistencyPanel } from './year-in-stamps/ConsistencyPanel';
+import { PlacesPanel } from './year-in-stamps/PlacesPanel';
+import { RecordsPanel } from './year-in-stamps/RecordsPanel';
+import { VsLastYearPanel } from './year-in-stamps/VsLastYearPanel';
 
-// "Year in Stamps" — a paginated, scroll-driven recap. Five panels:
-//   1. Cover     — typographic reveal of the year
-//   2. Tally     — km / runs / cities count-up
-//   3. Stamps    — earned stamps land one by one
-//   4. Top Run   — the year's biggest day, route + numbers
-//   5. Sealed    — wax-seal closing card
-//
-// Each panel animates when it comes into view (so swiping back up replays
-// the entrance — keeps the page alive). All animations honor Reduce Motion
-// and snap to their resting state when it's enabled.
-
-const PAGE_EASE = Easing.bezier(0.22, 1, 0.36, 1);
-
-// ── Screen ───────────────────────────────────────────────────────────────
+// Each panel replays its entrance whenever it scrolls back into view, and
+// snaps to its resting state under Reduce Motion.
 
 export function YearInStampsScreen({ navigation }: RootStackProps<'YearInStamps'>) {
   const c = useColors();
@@ -58,11 +54,14 @@ export function YearInStampsScreen({ navigation }: RootStackProps<'YearInStamps'
   const { units } = useAppState();
   const { activities } = useActivities();
   const { earned } = useStamps();
+  const { efforts } = useBestEfforts();
   const screenW = Dimensions.get('window').width;
   const screenH = Dimensions.get('window').height;
 
-  const year = new Date().getFullYear();
-  const stats = useMemo(() => computeYearStats(activities, earned, year), [activities, earned, year]);
+  const [today] = useState(() => new Date());
+  const year = today.getFullYear();
+  const recap = useMemo(() => computeYearRecap(activities, earned, efforts, year, today), [activities, earned, efforts, year, today]);
+  const { stats } = recap;
   const earnedThisYear = useMemo(() => filterEarnedInYear(earned, year), [earned, year]);
   const topRun = useMemo(
     () => (stats.longestRunDate ? activities.find((a) => a.date === stats.longestRunDate) ?? null : null),
@@ -82,18 +81,23 @@ export function YearInStampsScreen({ navigation }: RootStackProps<'YearInStamps'
     };
   }, []);
 
-  const [page, setPage] = useState(0);
+  const pages = useMemo(() => recapPanels(recap), [recap]);
+  // Panels appear as runs and records load, shifting later indices, so the
+  // page is tracked by kind and the offset re-pinned to it.
+  const [activeKind, setActiveKind] = useState<RecapPanel>('cover');
+  const page = Math.max(0, pages.indexOf(activeKind));
+  const scrollRef = useRef<ScrollView>(null);
+  const pageRef = useRef(page);
+  pageRef.current = page;
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ y: pageRef.current * screenH, animated: false });
+  }, [pages, screenH]);
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const p = Math.round(e.nativeEvent.contentOffset.y / screenH);
-    if (p !== page) setPage(p);
+    const kind = pages[Math.round(e.nativeEvent.contentOffset.y / screenH)];
+    if (kind && kind !== activeKind) setActiveKind(kind);
   };
 
   const [videoExporting, setVideoExporting] = useState(false);
-
-  const pages = useMemo(() => {
-    const arr: PageKind[] = ['cover', 'tally', 'stamps', 'topRun', 'sealed'];
-    return arr;
-  }, []);
 
   return (
     <View style={{ flex: 1, backgroundColor: c.ink }}>
@@ -107,6 +111,7 @@ export function YearInStampsScreen({ navigation }: RootStackProps<'YearInStamps'
       </View>
 
       <ScrollView
+        ref={scrollRef}
         pagingEnabled
         showsVerticalScrollIndicator={false}
         onScroll={onScroll}
@@ -120,12 +125,10 @@ export function YearInStampsScreen({ navigation }: RootStackProps<'YearInStamps'
               kind={kind}
               active={page === i}
               reduceMotion={reduceMotion}
-              year={year}
-              stats={stats}
+              recap={recap}
               earnedThisYear={earnedThisYear}
               topRun={topRun}
               units={units}
-              insetsTop={insets.top}
             />
           </View>
         ))}
@@ -187,6 +190,7 @@ export function YearInStampsScreen({ navigation }: RootStackProps<'YearInStamps'
               year={year}
               stats={stats}
               earnedThisYear={earnedThisYear}
+              weeks={recap.weeks}
               units={units}
               progress={p}
               scale={3}
@@ -231,35 +235,24 @@ export function YearInStampsScreen({ navigation }: RootStackProps<'YearInStamps'
   );
 }
 
-// ── Panel router ─────────────────────────────────────────────────────────
-
-type PageKind = 'cover' | 'tally' | 'stamps' | 'topRun' | 'sealed';
-
-interface PanelProps {
-  kind: PageKind;
-  active: boolean;
-  reduceMotion: boolean;
-  year: number;
-  stats: YearStats;
-  earnedThisYear: CatalogStamp[];
-  topRun: Activity | null;
-  units: 'km' | 'mi';
-  insetsTop: number;
-}
-
-function Panel(props: PanelProps) {
+// Memoised so a page change re-renders only the two panels whose `active` flips.
+const Panel = memo(function Panel(props: PanelProps) {
   switch (props.kind) {
-    case 'cover':  return <CoverPanel {...props} />;
-    case 'tally':  return <TallyPanel {...props} />;
-    case 'stamps': return <StampsPanel {...props} />;
-    case 'topRun': return <TopRunPanel {...props} />;
-    case 'sealed': return <SealedPanel {...props} />;
+    case 'cover':       return <CoverPanel {...props} />;
+    case 'tally':       return <TallyPanel {...props} />;
+    case 'months':      return <MonthsPanel {...props} />;
+    case 'rhythm':      return <RhythmPanel {...props} />;
+    case 'consistency': return <ConsistencyPanel {...props} />;
+    case 'places':      return <PlacesPanel {...props} />;
+    case 'records':     return <RecordsPanel {...props} />;
+    case 'topRun':      return <TopRunPanel {...props} />;
+    case 'stamps':      return <StampsPanel {...props} />;
+    case 'vsLastYear':  return <VsLastYearPanel {...props} />;
+    case 'sealed':      return <SealedPanel {...props} />;
   }
-}
+});
 
-// ── Cover ────────────────────────────────────────────────────────────────
-
-function CoverPanel({ active, reduceMotion, year, stats }: PanelProps) {
+function CoverPanel({ active, reduceMotion, recap: { year, stats } }: PanelProps) {
   const c = useColors();
   // Three lines reveal in sequence with a gentle rise.
   const l0 = useSharedValue(reduceMotion ? 1 : 0);
@@ -316,9 +309,7 @@ function CoverPanel({ active, reduceMotion, year, stats }: PanelProps) {
   );
 }
 
-// ── Tally (count-up) ─────────────────────────────────────────────────────
-
-function TallyPanel({ active, reduceMotion, stats, units }: PanelProps) {
+function TallyPanel({ active, reduceMotion, recap: { stats }, units }: PanelProps) {
   const c = useColors();
   const totalRaw = units === 'mi' ? stats.totalKm / 1.609 : stats.totalKm;
   const totalDist = Number.isFinite(totalRaw) ? totalRaw : 0;
@@ -429,8 +420,6 @@ function TallyRow({
   );
 }
 
-// ── Stamps grid ──────────────────────────────────────────────────────────
-
 function StampsPanel({ active, reduceMotion, earnedThisYear }: PanelProps) {
   const c = useColors();
   const visible = earnedThisYear.slice(0, 12);
@@ -524,9 +513,7 @@ function StampSlot({
   );
 }
 
-// ── Top Run ──────────────────────────────────────────────────────────────
-
-function TopRunPanel({ active, reduceMotion, stats, topRun, units }: PanelProps) {
+function TopRunPanel({ active, reduceMotion, recap: { stats }, topRun, units }: PanelProps) {
   const c = useColors();
   const [mapKey, setMapKey] = useState(0);
   const { route: topRoute, rawLatLng: topRawLatLng } = useActivityStreams(topRun?.id ?? null);
@@ -598,7 +585,7 @@ function TopRunPanel({ active, reduceMotion, stats, topRun, units }: PanelProps)
         </View>
         <View style={{ padding: 18, gap: 4 }}>
           <Eyebrow style={{ color: 'rgba(243,237,226,0.5)', fontSize: 10 }}>
-            {topRun.city ? topRun.city.toUpperCase() : 'RUN'} · {formatLongDate(topRun.date)}
+            {topRun.city ? topRun.city.toUpperCase() : 'RUN'} · {fmtDayMonth(parseLocalDate(topRun.date))}
           </Eyebrow>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', marginTop: 6 }}>
             <TText variant="monoMedium" style={{ fontSize: 48, lineHeight: 52, letterSpacing: -1.4, color: c.paper }}>
@@ -617,9 +604,7 @@ function TopRunPanel({ active, reduceMotion, stats, topRun, units }: PanelProps)
   );
 }
 
-// ── Sealed (closing) ─────────────────────────────────────────────────────
-
-function SealedPanel({ active, reduceMotion, year }: PanelProps) {
+function SealedPanel({ active, reduceMotion, recap: { year } }: PanelProps) {
   const c = useColors();
   const sealScale = useSharedValue(reduceMotion ? 1 : 0.5);
   const sealRotate = useSharedValue(reduceMotion ? -2 : -22);
@@ -728,11 +713,4 @@ function WaxSeal({ year, accent, ink }: { year: number; accent: string; ink: str
       </G>
     </Svg>
   );
-}
-
-const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-function formatLongDate(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return `${d.getDate()} ${MONTHS[d.getMonth()]}`;
 }

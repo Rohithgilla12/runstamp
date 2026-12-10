@@ -33,6 +33,8 @@ interface Props {
   year: number;
   stats: YearStats;
   earnedThisYear: CatalogStamp[];
+  /** One flag per week of the year so far; set when the week had a run. */
+  weeks: readonly boolean[];
   units: 'km' | 'mi';
   /** 0..1 reveal progress. Undefined = static (full card). */
   progress?: number;
@@ -40,7 +42,7 @@ interface Props {
   scale?: number;
 }
 
-export function YearInStampsCard({ year, stats, earnedThisYear, units, progress, scale = 1 }: Props) {
+export function YearInStampsCard({ year, stats, earnedThisYear, weeks, units, progress, scale = 1 }: Props) {
   const c = useColors();
   const s = scale;
   const revealing = progress !== undefined;
@@ -63,6 +65,12 @@ export function YearInStampsCard({ year, stats, earnedThisYear, units, progress,
     ? String(Math.round(placesCount * tallyT))
     : String(placesCount);
   const distUnitLabel = units === 'mi' ? 'mi' : 'km';
+  const activeWeeks = weeks.filter(Boolean).length;
+  const subtitle = stats.totalRuns === 0
+    ? 'A quiet year.'
+    : activeWeeks > 0
+      ? `${activeWeeks} of ${weeks.length} ${weeks.length === 1 ? 'week' : 'weeks'} on the road.`
+      : 'One year of running.';
 
   // Stamps shown in earned-at order, oldest first (matches the recap's
   // chronological narrative). Cap at 12 for visual density.
@@ -94,7 +102,7 @@ export function YearInStampsCard({ year, stats, earnedThisYear, units, progress,
           variant="serifItalic"
           style={{ fontSize: 22 * s, color: c.ink2, marginTop: 2 * s, letterSpacing: -0.4 * s }}
         >
-          {stats.totalRuns > 0 ? 'One year of running.' : 'A quiet year.'}
+          {subtitle}
         </TText>
       </View>
 
