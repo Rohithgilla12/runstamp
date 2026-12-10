@@ -1,6 +1,7 @@
 import type { Zone } from './hrZones';
 
-export interface SplitInput { k: number; sec: number; hr: number }
+/** km is the split's real length when the source knows it. */
+export interface SplitInput { k: number; sec: number; hr: number; km?: number }
 
 /** One split with its real length, so a partial final km reads as a pace, not a time. */
 export interface SplitLeg { k: number; km: number; sec: number; secPerKm: number; hr: number }
@@ -53,15 +54,59 @@ export const MIN_SIMILAR_PEERS = 5;
 const WHOLE_KM_MIN = 0.5;
 const STOPPED_MPS = 0.5;
 
+const MIN_LEG_KM = 0.02;
+
 export function splitLegs(splits: readonly SplitInput[], distanceKm: number): SplitLeg[] {
   const usable = splits.filter((s) => s.sec > 0);
   const n = usable.length;
   const tail = distanceKm - (n - 1);
-  const lastKm = n > 0 && Math.ceil(distanceKm - 1e-6) === n && tail > 0 && tail < 1 ? tail : 1;
-  return usable.map((s, i) => {
-    const km = i === n - 1 ? lastKm : 1;
-    return { k: s.k, km, sec: s.sec, secPerKm: s.sec / km, hr: s.hr };
-  });
+  const inferredLastKm = n > 0 && Math.ceil(distanceKm - 1e-6) === n && tail > 0 && tail < 1 ? tail : 1;
+  return usable
+    .map((s, i) => {
+      const km = s.km ?? (i === n - 1 ? inferredLastKm : 1);
+      return { k: s.k, km, sec: s.sec, secPerKm: s.sec / km, hr: s.hr };
+    })
+    // A few metres of trailing split would otherwise read as an absurd pace.
+    .filter((l) => l.km >= MIN_LEG_KM);
+}
+
+/** Per-km splits rebuilt from evenly spaced speed and HR samples, for sources that send no splits. */
+export function splitsFromStreams(
+  speed: readonly number[],
+  heartrate: readonly number[] | null,
+  durationSec: number,
+  distanceKm: number,
+): SplitInput[] | null {
+  const cum = cumulativeKm(speed, distanceKm);
+  if (!cum || durationSec <= 0) return null;
+  const dt = durationSec / (cum.length - 1);
+  const timeAtKm = (target: number): number => {
+    let i = 1;
+    while (i < cum.length && cum[i] < target) i++;
+    if (i >= cum.length) return durationSec;
+    const span = cum[i] - cum[i - 1];
+    const frac = span > 0 ? (target - cum[i - 1]) / span : 0;
+    return (i - 1 + frac) * dt;
+  };
+  const hrBetween = (t0: number, t1: number): number => {
+    if (!heartrate || heartrate.length === 0) return 0;
+    const step = durationSec / heartrate.length;
+    let sum = 0;
+    let count = 0;
+    for (let j = Math.floor(t0 / step); j < Math.min(heartrate.length, Math.ceil(t1 / step)); j++) {
+      if (heartrate[j] > 0) { sum += heartrate[j]; count += 1; }
+    }
+    return count > 0 ? Math.round(sum / count) : 0;
+  };
+  const out: SplitInput[] = [];
+  let prevT = 0;
+  for (let k = 1; k - 1 < distanceKm - 1e-6; k++) {
+    const end = Math.min(k, distanceKm);
+    const t = timeAtKm(end);
+    out.push({ k, sec: Math.round(t - prevT), hr: hrBetween(prevT, t), km: end - (k - 1) });
+    prevT = t;
+  }
+  return out.length > 0 ? out : null;
 }
 
 /** Minutes and share per zone. A sample on a boundary belongs to the higher zone, matching classifyAvgHr. */

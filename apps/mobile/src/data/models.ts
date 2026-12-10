@@ -9,6 +9,8 @@ export interface Split {
   k: number;
   sec: number;
   hr: number;
+  /** Real split length in km when the source reports it. */
+  km?: number;
 }
 
 export interface Weather {

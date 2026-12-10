@@ -10,6 +10,7 @@ import {
   similarRuns,
   splitLegs,
   splitSummary,
+  splitsFromStreams,
   zoneMinutes,
   type RunLike,
 } from '../runDebrief';
@@ -181,5 +182,47 @@ describe('similarRuns', () => {
     const out = similarRuns(noHr, peers);
     expect(out?.rank).toBe(1);
     expect(out?.efficiency).toBeNull();
+  });
+});
+
+describe('split lengths from the source', () => {
+  it('uses a reported tail length instead of reading it as a whole km', () => {
+    const splits = [
+      ...Array.from({ length: 10 }, (_, i) => ({ k: i + 1, sec: 300, hr: 150, km: 1 })),
+      { k: 11, sec: 1, hr: 150, km: 0.004 },
+    ];
+    const legs = splitLegs(splits, 10);
+    expect(legs).toHaveLength(10);
+    expect(legs.every((l) => l.secPerKm === 300)).toBe(true);
+    expect(halvesFromLegs(legs)?.verdict).toBe('even');
+  });
+
+  it('keeps a real partial tail and reads it as a pace', () => {
+    const legs = splitLegs([{ k: 1, sec: 300, hr: 0, km: 1 }, { k: 2, sec: 120, hr: 0, km: 0.4 }], 1.4);
+    expect(legs[1].secPerKm).toBe(300);
+  });
+});
+
+describe('splitsFromStreams', () => {
+  it('rebuilds even km splits from a constant speed', () => {
+    const speed = Array.from({ length: 301 }, () => 1000 / 300);
+    const out = splitsFromStreams(speed, null, 1500, 5);
+    expect(out?.map((s) => s.sec)).toEqual([300, 300, 300, 300, 300]);
+    expect(out?.every((s) => s.km === 1)).toBe(true);
+  });
+
+  it('ends with a partial km carrying its real length', () => {
+    const speed = Array.from({ length: 101 }, () => 1000 / 300);
+    const out = splitsFromStreams(speed, null, 750, 2.5);
+    expect(out).toHaveLength(3);
+    expect(out?.[2].km).toBeCloseTo(0.5, 6);
+    expect(out?.[2].sec).toBe(150);
+  });
+
+  it('averages HR within each km', () => {
+    const speed = Array.from({ length: 101 }, () => 1000 / 300);
+    const hr = Array.from({ length: 100 }, (_, i) => (i < 50 ? 140 : 160));
+    const out = splitsFromStreams(speed, hr, 600, 2);
+    expect(out?.map((s) => s.hr)).toEqual([140, 160]);
   });
 });

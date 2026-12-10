@@ -16,7 +16,7 @@ import { Icon } from '../design/Icon';
 import { RouteMap } from '../design/RouteMap';
 import { StackedStreamsCard } from '../design/charts/StackedStreamsCard';
 import { parseValueStream } from '../analytics/streamData';
-import { climbPerKm, pacingHalves, splitLegs } from '../analytics/runDebrief';
+import { climbPerKm, pacingHalves, splitLegs, splitsFromStreams } from '../analytics/runDebrief';
 import { TimeInZonesCard } from './activity/TimeInZonesCard';
 import { PacingDriftRow } from './activity/PacingDriftRow';
 import { SplitsCard } from './activity/SplitsCard';
@@ -69,8 +69,13 @@ export function ActivityScreen({ route, navigation }: RootStackProps<'Activity'>
     [streams.speed, run?.streamPace],
   );
   const altitude = useMemo(() => parseValueStream(streams.altitude?.data), [streams.altitude]);
-  const splits = liveSplits ?? run?.splits ?? null;
   const distanceKm = run?.distance ?? 0;
+  const deviceSplits = liveSplits ?? run?.splits ?? null;
+  const streamSplits = useMemo(
+    () => (deviceSplits || !speed ? null : splitsFromStreams(speed, heartrate, run?.seconds ?? 0, distanceKm)),
+    [deviceSplits, speed, heartrate, run?.seconds, distanceKm],
+  );
+  const splits = deviceSplits ?? streamSplits;
   const legs = useMemo(() => splitLegs(splits ?? [], distanceKm), [splits, distanceKm]);
   const halves = useMemo(() => pacingHalves(legs, speed), [legs, speed]);
   const climb = useMemo(
@@ -230,7 +235,7 @@ export function ActivityScreen({ route, navigation }: RootStackProps<'Activity'>
           />
           <TimeInZonesCard heartrate={heartrate} durationSec={run.seconds} />
           <PacingDriftRow halves={halves} legs={legs} units={units} />
-          <SplitsCard legs={legs} climb={climb} units={units} />
+          <SplitsCard legs={legs} climb={climb} units={units} fromStreams={!deviceSplits && !!streamSplits} />
           <SimilarRunsCard run={run} activities={activities} units={units} />
         </View>
 

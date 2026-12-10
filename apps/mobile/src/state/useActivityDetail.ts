@@ -91,13 +91,12 @@ function normaliseSplits(raw: unknown): Split[] | null {
   for (const r of raw as Array<Record<string, unknown>>) {
     if (r == null || typeof r !== 'object') continue;
     if (typeof r.durationSec === 'number') {
-      // Health-sync shape. distanceM ignored — sticker reads sec as pace
-      // proxy because each split is per-km by construction. index is 0-based
-      // on the wire, we 1-base for display (K1, K2…).
+      // Health-sync shape. index is 0-based on the wire; we 1-base for display.
       out.push({
         k: typeof r.index === 'number' ? (r.index as number) + 1 : out.length + 1,
         sec: r.durationSec as number,
         hr: typeof r.avgHr === 'number' ? (r.avgHr as number) : 0,
+        km: typeof r.distanceM === 'number' && r.distanceM > 0 ? (r.distanceM as number) / 1000 : undefined,
       });
       continue;
     }

@@ -14,7 +14,7 @@ const BAR_MIN = 10;
 const BAR_MAX = 62;
 const CLIMB_MAX_PX = 28;
 
-export function SplitsCard({ legs, climb, units }: { legs: SplitLeg[]; climb: number[] | null; units: Units }) {
+export function SplitsCard({ legs, climb, units, fromStreams = false }: { legs: SplitLeg[]; climb: number[] | null; units: Units; fromStreams?: boolean }) {
   const c = useColors();
   const [width, setWidth] = useState(0);
   const onLayout = useCallback((e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width), []);
@@ -41,7 +41,7 @@ export function SplitsCard({ legs, climb, units }: { legs: SplitLeg[]; climb: nu
   const spread = summary.spreadSec === null ? null : Math.round(summary.spreadSec * (units === 'mi' ? 1.609 : 1));
 
   return (
-    <DebriefCard title="Splits" caption={spread === null ? undefined : `spread ±${spread} s`}>
+    <DebriefCard title="Splits" caption={[fromStreams ? 'from GPS speed' : null, spread === null ? null : `spread ±${spread} s`].filter(Boolean).join(' · ') || undefined}>
       <View onLayout={onLayout} style={{ marginTop: 8, height: H }}>
         {width > 0 && (
           <Svg width={width} height={H}>
