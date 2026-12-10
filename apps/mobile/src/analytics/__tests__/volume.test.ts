@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { biggestMonth, biggestWeek, longRunShare, rampPct, rollingKm, weeklyVolume, type WeekVolume } from '../volume';
+import { biggestMonth, biggestWeek, longRunShare, rampPct, rollingKm, volumeWindow, weeklyVolume, type WeekVolume } from '../volume';
 import { weekKeyFor } from '../week';
 
 function run(date: string, distance: number, seconds = distance * 330) {
@@ -120,6 +120,29 @@ describe('biggestMonth', () => {
 
   it('returns null with no runs', () => {
     expect(biggestMonth([])).toBeNull();
+  });
+});
+
+describe('volumeWindow', () => {
+  // Week starts: Apr 20, Apr 27, May 4, May 11 (W17–W20); the window is the last two.
+  const runs = [run('2026-04-21', 40), run('2026-04-28', 20), run('2026-05-05', 8), run('2026-05-12', 12)];
+
+  it('returns only the window weeks as bars', () => {
+    const w = volumeWindow(runs, new Date(2026, 4, 13), 2);
+    expect(w.weeks.map((x) => x.weekKey.isoWeek)).toEqual([19, 20]);
+    expect(w.weeks.map((x) => x.km)).toEqual([8, 12]);
+  });
+
+  it('averages each bar with the weeks before the window, not a shortened run of bars', () => {
+    const w = volumeWindow(runs, new Date(2026, 4, 13), 2);
+    // W19 = (0 + 40 + 20 + 8) / 4 and W20 = (40 + 20 + 8 + 12) / 4; W16 is empty.
+    expect(w.ramp).toEqual([17, 20]);
+  });
+
+  it('picks the biggest week from the bars, ignoring a bigger week before the window', () => {
+    const w = volumeWindow(runs, new Date(2026, 4, 13), 2);
+    expect(w.biggest?.km).toBe(12);
+    expect(volumeWindow([], new Date(2026, 4, 13), 2).biggest).toBeNull();
   });
 });
 

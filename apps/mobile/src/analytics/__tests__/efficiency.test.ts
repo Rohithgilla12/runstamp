@@ -106,7 +106,7 @@ describe('efficiencyTrend', () => {
     expect(t?.fromDay).toBe(-42);
     expect(t?.start).toBeCloseTo(1.0);
     expect(t?.end).toBeCloseTo(1.042);
-    expect(t?.pct).toBeCloseTo(efficiencyTrendPct(pts, 6, now) ?? NaN);
+    expect(t?.pct).toBeCloseTo(4.2);
   });
 
   it('is null whenever efficiencyTrendPct is null', () => {

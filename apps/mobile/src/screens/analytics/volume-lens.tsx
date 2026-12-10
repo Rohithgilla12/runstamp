@@ -11,7 +11,7 @@ import { computeStreaks } from '../../analytics/streaks';
 import { distanceHistogram } from '../../analytics/histogram';
 import { classifyAvgHr } from '../../analytics/hrZones';
 import { dailyKmForWeek, lastCompletedWeekEnd, parseLocalDate } from '../../analytics/week';
-import { biggestWeek, longRunShare, rampPct, rollingKm, weeklyVolume } from '../../analytics/volume';
+import { longRunShare, rampPct, volumeWindow, weeklyVolume } from '../../analytics/volume';
 import { punchCard } from '../../analytics/punchcard';
 import { monthlyCumulative } from '../../analytics/cumulative';
 import { totalVerticalM, everests, comparison } from '../../analytics/climbing';
@@ -83,7 +83,7 @@ function kmByDateOf(rows: readonly Activity[]): Record<string, number> {
 function monthlyKmForYear(rows: readonly Activity[], year: number): number[] {
   const out: number[] = Array(12).fill(0);
   for (const a of rows) {
-    const d = new Date(a.date);
+    const d = parseLocalDate(a.date);
     if (d.getFullYear() === year) out[d.getMonth()] += a.distance;
   }
   return out;
@@ -242,19 +242,19 @@ function VolumeContent({ activities, period, filters, today }: {
   const longestRunKm = useMemo(() => inScope.reduce((max, a) => Math.max(max, a.distance), 0), [inScope]);
   const climbM = useMemo(() => totalVerticalM(inScope.map((a) => ({ elev: a.elev }))), [inScope]);
   const punch = useMemo(() => punchCard(inScope), [inScope]);
-  const biggest = useMemo(() => biggestWeek(inScope), [inScope]);
   const weekly = useMemo(() => {
     const firstRun = filteredByLens.length > 0 ? parseLocalDate(filteredByLens[0].date) : null;
     const win = weeklyWindow(period, firstRun, today);
     if (!win) return null;
-    // Three lead weeks so the first bar's 4-week average has a full window behind it.
-    const LEAD = 3;
-    const series = weeklyVolume(filteredByLens, win.end, win.weeks + LEAD);
-    const weeks = series.slice(LEAD);
+    const { weeks, ramp, biggest } = volumeWindow(filteredByLens, win.end, win.weeks);
+    // A past period's ramp must use a week that finished inside the period, not the one straddling its end.
+    const periodEnd = new Date(win.end.getFullYear(), win.end.getMonth(), win.end.getDate(), 23, 59, 59, 999);
+    const asOf = periodEnd.getTime() < today.getTime() ? periodEnd : today;
     return {
       weeks,
-      ramp: rollingKm(series, 4).slice(LEAD),
-      rampNow: rampPct(weeklyVolume(filteredByLens, lastCompletedWeekEnd(win.end, today), 5)),
+      ramp,
+      biggestKm: biggest?.km ?? null,
+      rampNow: rampPct(weeklyVolume(filteredByLens, lastCompletedWeekEnd(win.end, asOf), 5)),
       longShare: longRunShare(weeks),
       label: scope === 'all' ? `Last ${weeks.length} weeks` : labelVolumePeriod(period),
     };
@@ -281,7 +281,7 @@ function VolumeContent({ activities, period, filters, today }: {
     // Last 24 months trimmed to the first non-zero, so 14 months of history doesn't get 10 empty bars.
     const monthlyTotals = new Map<string, number>();
     for (const a of filteredByLens) {
-      const d = new Date(a.date);
+      const d = parseLocalDate(a.date);
       const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
       monthlyTotals.set(k, (monthlyTotals.get(k) ?? 0) + a.distance);
     }
@@ -505,7 +505,7 @@ function VolumeContent({ activities, period, filters, today }: {
             ramp={weekly.ramp}
             rampNowPct={weekly.rampNow}
             longRunShare={weekly.longShare}
-            biggest={biggest}
+            biggestKm={weekly.biggestKm}
             periodLabel={weekly.label}
           />
         </View>

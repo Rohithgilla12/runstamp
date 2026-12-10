@@ -1,6 +1,6 @@
 import type { Activity } from '../../data/models';
 import type { Period } from '../../analytics/compare';
-import { filterByWeek, labelWeek, startOfIsoWeek, stepWeek, weekKeyFor, type WeekKey } from '../../analytics/week';
+import { filterByWeek, labelWeek, parseLocalDate, startOfIsoWeek, stepWeek, weekKeyFor, type WeekKey } from '../../analytics/week';
 
 export type Scope = 'week' | 'month' | 'year' | 'all';
 
@@ -27,11 +27,11 @@ export function aggregate(rows: Activity[]): Aggregate {
 export function filterByScope(rows: Activity[], scope: Scope, year: number, month: number, week: WeekKey): Activity[] {
   if (scope === 'all') return rows;
   if (scope === 'year') {
-    return rows.filter((a) => new Date(a.date).getFullYear() === year);
+    return rows.filter((a) => parseLocalDate(a.date).getFullYear() === year);
   }
   if (scope === 'month') {
     return rows.filter((a) => {
-      const d = new Date(a.date);
+      const d = parseLocalDate(a.date);
       return d.getFullYear() === year && d.getMonth() === month - 1;
     });
   }

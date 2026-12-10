@@ -45,6 +45,24 @@ export function rampPct(series: readonly WeekVolume[], window = 4): number | nul
   return ((last - baseline) / baseline) * 100;
 }
 
+export interface VolumeWindow {
+  weeks: WeekVolume[];
+  /** Trailing `window`-week mean km per bar, looking back past the first bar. */
+  ramp: number[];
+  /** The bar with the most km; ties go to the earliest. */
+  biggest: WeekVolume | null;
+}
+
+/** Weekly bars for the `weeks` weeks ending at `endDate`, with a trailing average that never starts short. */
+export function volumeWindow(activities: readonly VolumeRun[], endDate: Date, weeks: number, window = 4): VolumeWindow {
+  const lead = window - 1;
+  const series = weeklyVolume(activities, endDate, weeks + lead);
+  const bars = series.slice(lead);
+  let biggest: WeekVolume | null = null;
+  for (const w of bars) if (w.km > 0 && (!biggest || w.km > biggest.km)) biggest = w;
+  return { weeks: bars, ramp: rollingKm(series, window).slice(lead), biggest };
+}
+
 /** Mean km of each week and the up to `window - 1` weeks before it. */
 export function rollingKm(series: readonly WeekVolume[], window = 4): number[] {
   return series.map((_, i) => {

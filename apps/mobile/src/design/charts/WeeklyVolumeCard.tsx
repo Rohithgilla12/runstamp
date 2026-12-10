@@ -1,7 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import Svg, { Line, Path, Rect, Text as SvgText } from 'react-native-svg';
-import type { Biggest, WeekVolume } from '../../analytics/volume';
+import type { WeekVolume } from '../../analytics/volume';
 import { distUnit, fmtDistShort } from '../../lib/format';
 import { useAppState } from '../../state/AppState';
 import { FONT } from '../fonts';
@@ -16,7 +16,7 @@ interface Props {
   ramp: readonly number[];
   rampNowPct: number | null;
   longRunShare: number | null;
-  biggest: Biggest | null;
+  biggestKm: number | null;
   periodLabel: string;
 }
 
@@ -41,7 +41,7 @@ function weekStartLabel(w: WeekVolume): string {
   return `${MONTHS[d.getMonth()]} ${d.getDate()}`;
 }
 
-export function WeeklyVolumeCard({ weeks, ramp, rampNowPct, longRunShare, biggest, periodLabel }: Props) {
+export function WeeklyVolumeCard({ weeks, ramp, rampNowPct, longRunShare, biggestKm, periodLabel }: Props) {
   const c = useColors();
   const { units } = useAppState();
   if (weeks.length === 0) return null;
@@ -81,7 +81,7 @@ export function WeeklyVolumeCard({ weeks, ramp, rampNowPct, longRunShare, bigges
       <View style={{ flexDirection: 'row', gap: 14, marginTop: 8 }}>
         <ChartTile label="RAMP NOW" value={rampNowPct === null ? '—' : signedPct(rampNowPct)} />
         <ChartTile label="LONG-RUN SHARE" value={longRunShare === null ? '—' : `${Math.round(longRunShare * 100)}%`} />
-        <ChartTile label="BIGGEST WK" value={biggest ? `${fmtDistShort(biggest.km, units)} ${unit}` : '—'} />
+        <ChartTile label="BIGGEST WK" value={biggestKm === null ? '—' : `${fmtDistShort(biggestKm, units)} ${unit}`} />
       </View>
       <TText style={{ fontSize: 10.5, lineHeight: 14, color: c.ink3, marginTop: 8 }}>
         Ramp uses the last full week against the four before it, so a week still in progress doesn’t read as a drop.
