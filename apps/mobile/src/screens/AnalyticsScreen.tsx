@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useReducer, useState } from 'react';
+import React, { useCallback, useReducer, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
@@ -8,6 +8,7 @@ import { Eyebrow, TText } from '../design/typography';
 import { useActivities } from '../state/useActivities';
 import { useFullRefresh } from '../state/useFullRefresh';
 import { useAccount } from '../state/useAccount';
+import { useToday } from '../state/useToday';
 import type { TabProps } from '../nav/types';
 import { DEFAULT_FILTERS, type Filters } from './analytics/filters';
 import { EmptyState } from './analytics/empty-state';
@@ -27,7 +28,7 @@ const LENSES: readonly { id: Lens; label: string }[] = [
 export function AnalyticsScreen(_props: TabProps<'Stats'>) {
   const c = useColors();
   const insets = useSafeAreaInsets();
-  const today = useMemo(() => new Date(), []);
+  const today = useToday();
   const [lens, setLens] = useState<Lens>('volume');
   // Volume state lives here so the chosen period survives a trip to another lens.
   const [period, dispatch] = useReducer(volumeReducer, today, initialVolumePeriod);

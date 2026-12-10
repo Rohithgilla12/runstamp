@@ -7,7 +7,9 @@ export type BestEffortHistory =
   | { status: 'ready'; efforts: BestEffortHistoryEntry[] }
   | { status: 'unavailable' };
 
-// A 404 from a backend that predates the endpoint, a network error, or an empty history all leave Records on its fallback.
+const TIMEOUT_MS = 10_000;
+
+// A 404 from a backend that predates the endpoint, a network error, a hung request, or an empty history all leave Records on its fallback.
 export function useBestEffortHistory(): BestEffortHistory {
   const { user, getIdToken } = useAuth();
   const [state, setState] = useState<BestEffortHistory>({ status: 'loading' });
@@ -18,17 +20,23 @@ export function useBestEffortHistory(): BestEffortHistory {
       return;
     }
     let cancelled = false;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
     setState({ status: 'loading' });
     (async () => {
       try {
-        const resp = await listBestEffortHistory(await getIdToken());
+        const resp = await listBestEffortHistory(await getIdToken(), controller.signal);
         if (!cancelled) setState(resp.efforts.length > 0 ? { status: 'ready', efforts: resp.efforts } : { status: 'unavailable' });
       } catch {
         if (!cancelled) setState({ status: 'unavailable' });
+      } finally {
+        clearTimeout(timer);
       }
     })();
     return () => {
       cancelled = true;
+      clearTimeout(timer);
+      controller.abort();
     };
   }, [user, getIdToken]);
 

@@ -31,7 +31,7 @@ export function PrProgressionCard({ label, efforts, prs, now }: Props) {
   const best = prs[prs.length - 1];
   const pad = Math.max(5, (slowest - best.timeSeconds) * 0.08);
   const t0 = Date.parse(efforts[0].achievedAt);
-  const t1 = Math.max(now.getTime(), t0 + 1);
+  const t1 = Math.max(now.getTime(), Date.parse(efforts[efforts.length - 1].achievedAt), t0 + 1);
   const base = H - BOTTOM;
   const x = (iso: string) => SIDE + ((Date.parse(iso) - t0) / (t1 - t0)) * (W - SIDE * 2);
   // Inverted axis: a faster time plots higher.

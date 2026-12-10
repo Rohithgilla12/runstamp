@@ -36,7 +36,7 @@ export type BestEffortHistoryEntry = z.infer<typeof BestEffortHistoryEntrySchema
 export type BestEffortHistoryResponse = z.infer<typeof BestEffortHistoryResponseSchema>;
 
 /** Every per-activity best effort at the PR distances, oldest first. */
-export async function listBestEffortHistory(idToken: string | null): Promise<BestEffortHistoryResponse> {
-  const raw = await apiGet<unknown>('/v1/best-efforts/history', { idToken });
+export async function listBestEffortHistory(idToken: string | null, signal?: AbortSignal): Promise<BestEffortHistoryResponse> {
+  const raw = await apiGet<unknown>('/v1/best-efforts/history', { idToken, signal });
   return parseOrWarn(BestEffortHistoryResponseSchema, raw, 'GET /v1/best-efforts/history');
 }
