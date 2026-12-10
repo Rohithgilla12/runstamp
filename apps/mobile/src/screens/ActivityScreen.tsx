@@ -1,26 +1,27 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import type { Activity } from '../data/models';
 import { distUnit, fmtDist, fmtPace, fmtTime, paceUnit } from '../lib/format';
 import { useAppState } from '../state/AppState';
 import { useAuth } from '../state/AuthContext';
 import { useActivities } from '../state/useActivities';
 import { useActivityStreams } from '../state/useActivityStreams';
 import { useActivityDetail } from '../state/useActivityDetail';
-import type { Split } from '../data/models';
 import { renameActivity } from '../services/activityEdit';
 import { useColors, useTheme } from '../design/theme';
 import { Eyebrow, TText } from '../design/typography';
-import { Button, Card, Chip } from '../design/atoms';
+import { Button, Chip } from '../design/atoms';
 import { Icon } from '../design/Icon';
 import { RouteMap } from '../design/RouteMap';
-import { ActivityStreamCard } from '../design/charts/ActivityStreamCard';
+import { StackedStreamsCard } from '../design/charts/StackedStreamsCard';
 import { parseValueStream } from '../analytics/streamData';
+import { climbPerKm, pacingHalves, splitLegs } from '../analytics/runDebrief';
+import { TimeInZonesCard } from './activity/TimeInZonesCard';
+import { PacingDriftRow } from './activity/PacingDriftRow';
+import { SplitsCard } from './activity/SplitsCard';
+import { SimilarRunsCard } from './activity/SimilarRunsCard';
 import type { RootStackProps } from '../nav/types';
-
-type Tab = 'splits' | 'hr' | 'pace';
 
 export function ActivityScreen({ route, navigation }: RootStackProps<'Activity'>) {
   const c = useColors();
@@ -59,12 +60,23 @@ export function ActivityScreen({ route, navigation }: RootStackProps<'Activity'>
       run.title,
     );
   }, [run, getIdToken, refreshActivities]);
-  const liveHr = parseValueStream(streams.heartrate?.data);
-  const liveSpeed = parseValueStream(streams.speed?.data);
-  // Speed is m/s. Convert to seconds-per-km for the pace chart so the
-  // y-axis means "slower = worse" like a runner expects.
-  const livePace = liveSpeed ? liveSpeed.map((v) => (v > 0.1 ? 1000 / v : 0)) : null;
-  const [tab, setTab] = useState<Tab>('splits');
+  const heartrate = useMemo(
+    () => parseValueStream(streams.heartrate?.data) ?? run?.streamHr ?? null,
+    [streams.heartrate, run?.streamHr],
+  );
+  const speed = useMemo(
+    () => parseValueStream(streams.speed?.data) ?? run?.streamPace?.map((p) => (p > 0 ? 1000 / p : 0)) ?? null,
+    [streams.speed, run?.streamPace],
+  );
+  const altitude = useMemo(() => parseValueStream(streams.altitude?.data), [streams.altitude]);
+  const splits = liveSplits ?? run?.splits ?? null;
+  const distanceKm = run?.distance ?? 0;
+  const legs = useMemo(() => splitLegs(splits ?? [], distanceKm), [splits, distanceKm]);
+  const halves = useMemo(() => pacingHalves(legs, speed), [legs, speed]);
+  const climb = useMemo(
+    () => (altitude && speed && legs.length > 0 ? climbPerKm(altitude, speed, distanceKm, legs.length) : null),
+    [altitude, speed, distanceKm, legs.length],
+  );
 
   if (!run) {
     return (
@@ -207,52 +219,19 @@ export function ActivityScreen({ route, navigation }: RootStackProps<'Activity'>
           )}
         </View>
 
-        <View style={{ flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: c.line, marginTop: 12 }}>
-          {(['splits', 'hr', 'pace'] as const).map((t) => (
-            <Pressable key={t} onPress={() => setTab(t)} style={{
-              paddingHorizontal: 14, paddingVertical: 10,
-              borderBottomWidth: 2, borderBottomColor: tab === t ? c.accent : 'transparent', marginBottom: -1
-            }}>
-              <TText style={{ fontSize: 13, fontWeight: '500', color: tab === t ? c.ink : c.ink3 }}>
-                {t === 'splits' ? 'Splits' : t === 'hr' ? 'Heart rate' : 'Pace'}
-              </TText>
-            </Pressable>
-          ))}
-        </View>
-
-        <View style={{ paddingTop: 16 }}>
-          {tab === 'splits' && <SplitsTable splits={liveSplits ?? run.splits ?? []} />}
-          {tab === 'hr' && (() => {
-            const series = liveHr ?? run.streamHr ?? null;
-            if (!series || series.length < 2) return <Empty text="No HR data." />;
-            return (
-              <ActivityStreamCard
-                title="HEART RATE"
-                data={series}
-                durationSec={run.seconds}
-                unit="bpm"
-                color={c.accent}
-                formatValue={(v) => v.toFixed(0)}
-                explanation="Beats per minute across the run. Higher = harder effort. The dot marks the last sample."
-              />
-            );
-          })()}
-          {tab === 'pace' && (() => {
-            const series = livePace ?? run.streamPace ?? null;
-            if (!series || series.length < 2) return <Empty text="No pace data." />;
-            return (
-              <ActivityStreamCard
-                title="PACE"
-                data={series}
-                durationSec={run.seconds}
-                unit={paceUnit(units)}
-                color={c.ink}
-                formatValue={(v) => fmtPace(v, units)}
-                invertExtremes
-                explanation="Time per kilometre across the run. Lower number = faster. The dot marks your final pace before stopping."
-              />
-            );
-          })()}
+        <View style={{ gap: 10, paddingTop: 4 }}>
+          <StackedStreamsCard
+            speed={speed}
+            heartrate={heartrate}
+            altitude={altitude}
+            durationSec={run.seconds}
+            distanceKm={run.distance}
+            units={units}
+          />
+          <TimeInZonesCard heartrate={heartrate} durationSec={run.seconds} />
+          <PacingDriftRow halves={halves} legs={legs} units={units} />
+          <SplitsCard legs={legs} climb={climb} units={units} />
+          <SimilarRunsCard run={run} activities={activities} units={units} />
         </View>
 
         <View style={{ paddingTop: 20 }}>
@@ -299,52 +278,6 @@ export function ActivityScreen({ route, navigation }: RootStackProps<'Activity'>
       </View>
     </ScrollView>
   );
-}
-
-function SplitsTable({ splits }: { splits: Split[] }) {
-  const c = useColors();
-  const { units } = useAppState();
-  if (!splits.length) return <Empty text="No splits available." />;
-  const minSec = Math.min(...splits.map((s) => s.sec));
-  const maxSec = Math.max(...splits.map((s) => s.sec));
-  return (
-    <View>
-      <View style={{ flexDirection: 'row', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: c.line }}>
-        <View style={{ width: 30 }}><Eyebrow>KM</Eyebrow></View>
-        <View style={{ width: 56 }}><Eyebrow>PACE</Eyebrow></View>
-        <View style={{ flex: 1 }}><Eyebrow>RELATIVE</Eyebrow></View>
-        <View style={{ width: 50 }}><Eyebrow style={{ textAlign: 'right' }}>HR</Eyebrow></View>
-      </View>
-      {splits.map((s, i) => {
-        const denom = (maxSec - minSec) || 1;
-        const pct = (s.sec - minSec) / denom;
-        const fast = s.sec === minSec;
-        return (
-          <View key={i} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: c.line2 }}>
-            <View style={{ width: 30 }}><TText variant="mono" style={{ fontSize: 13, color: c.ink3 }}>{s.k}</TText></View>
-            <View style={{ width: 56 }}><TText variant={fast ? 'monoMedium' : 'mono'} style={{ fontSize: 13, color: fast ? c.accent : c.ink }}>{fmtPace(s.sec, units)}</TText></View>
-            <View style={{ flex: 1, paddingRight: 8 }}>
-              <View style={{ height: 6, backgroundColor: c.line2, borderRadius: 3 }}>
-                <View style={{
-                  width: `${30 + (1 - pct) * 70}%`,
-                  height: 6,
-                  borderRadius: 3,
-                  backgroundColor: fast ? c.accent : c.ink2,
-                  opacity: 0.85
-                }} />
-              </View>
-            </View>
-            <View style={{ width: 50 }}><TText variant="mono" style={{ fontSize: 11, color: c.ink3, textAlign: 'right' }}>{s.hr}</TText></View>
-          </View>
-        );
-      })}
-    </View>
-  );
-}
-
-function Empty({ text }: { text: string }) {
-  const c = useColors();
-  return <TText style={{ fontSize: 13, color: c.ink3, textAlign: 'center', padding: 20 }}>{text}</TText>;
 }
 
 // Source card — reads run.source so a HealthKit-imported run doesn't
