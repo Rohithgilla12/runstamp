@@ -95,7 +95,7 @@ export function AnalyticsScreen(_props: TabProps<'Stats'>) {
           onTapProfile={onTapProfile}
         />
       ) : (
-        <RecordsLens />
+        <RecordsLens activities={activities} today={today} />
       )}
     </ScrollView>
   );
