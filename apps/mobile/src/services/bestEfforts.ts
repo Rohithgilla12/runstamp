@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { apiGet } from './api';
-import { parseOrWarn } from '../lib/validate';
 
 export interface BestEffort {
   distanceM: number;
@@ -38,5 +37,6 @@ export type BestEffortHistoryResponse = z.infer<typeof BestEffortHistoryResponse
 /** Every per-activity best effort at the PR distances, oldest first. */
 export async function listBestEffortHistory(idToken: string | null, signal?: AbortSignal): Promise<BestEffortHistoryResponse> {
   const raw = await apiGet<unknown>('/v1/best-efforts/history', { idToken, signal });
-  return parseOrWarn(BestEffortHistoryResponseSchema, raw, 'GET /v1/best-efforts/history');
+  // Strict, unlike parseOrWarn: Records has a fallback, so a bad payload should land there instead of crashing the lens.
+  return BestEffortHistoryResponseSchema.parse(raw);
 }
