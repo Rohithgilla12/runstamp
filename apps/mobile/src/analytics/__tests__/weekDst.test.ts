@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { stepWeek, weekKeyFor } from '../week';
+import { stepWeek, trailingWeeks, weekKeyFor } from '../week';
 
 // Node re-reads TZ on assignment, so this file runs under a zone with DST.
 const originalTz = process.env.TZ;
@@ -22,6 +22,11 @@ describe('week helpers across DST', () => {
     const next = stepWeek(weekKeyFor(new Date(2026, 9, 28)), 1);
     expect(next.start.getMonth()).toBe(10);
     expect(next.start.getDate()).toBe(2);
+  });
+
+  it('lists contiguous Mondays across spring-forward', () => {
+    const starts = trailingWeeks(new Date(2026, 2, 18), 4).map((w) => w.start.getDate());
+    expect(starts).toEqual([23, 2, 9, 16]);
   });
 
   it('ends the week on Sunday 23:59 local in a DST week', () => {

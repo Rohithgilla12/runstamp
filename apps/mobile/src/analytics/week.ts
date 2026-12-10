@@ -76,3 +76,25 @@ export function dailyKmForWeek(rows: readonly { date: string; distance: number }
   }
   return out;
 }
+
+/** Local midnight for a YYYY-MM-DD date string. */
+export function parseLocalDate(iso: string): Date {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+/** The `count` ISO weeks ending with the week containing `end`, oldest first. */
+export function trailingWeeks(end: Date, count: number): WeekKey[] {
+  const last = startOfIsoWeek(end);
+  const out: WeekKey[] = [];
+  for (let i = count - 1; i >= 0; i--) {
+    out.push(weekKeyFor(new Date(last.getFullYear(), last.getMonth(), last.getDate() - 7 * i)));
+  }
+  return out;
+}
+
+/** Maps a YYYY-MM-DD date to its index in `weeks`, or -1 when outside them. */
+export function weekIndexer(weeks: readonly WeekKey[]): (iso: string) => number {
+  const byStart = new Map(weeks.map((w, i) => [w.start.getTime(), i]));
+  return (iso) => byStart.get(startOfIsoWeek(parseLocalDate(iso)).getTime()) ?? -1;
+}
