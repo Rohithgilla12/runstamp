@@ -19,7 +19,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import Svg, { Circle, G, Line, Path, Text as SvgText } from 'react-native-svg';
-import { useColors } from '../design/theme';
+import { ThemeCtx, useColors, useTheme } from '../design/theme';
 import { FONT } from '../design/fonts';
 import { Eyebrow, TText } from '../design/typography';
 import { SunMark } from '../design/SunMark';
@@ -49,7 +49,17 @@ import { VsLastYearPanel } from './year-in-stamps/VsLastYearPanel';
 // Each panel replays its entrance whenever it scrolls back into view, and
 // snaps to its resting state under Reduce Motion.
 
-export function YearInStampsScreen({ navigation }: RootStackProps<'YearInStamps'>) {
+// The recap is designed as cream type on a dark ink ground, so it pins the light palette (where ink is dark) whatever the app theme.
+export function YearInStampsScreen(props: RootStackProps<'YearInStamps'>) {
+  const theme = useTheme();
+  return (
+    <ThemeCtx.Provider value={{ ...theme, dark: false }}>
+      <YearInStampsBody {...props} />
+    </ThemeCtx.Provider>
+  );
+}
+
+function YearInStampsBody({ navigation }: RootStackProps<'YearInStamps'>) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const { units } = useAppState();
@@ -166,6 +176,7 @@ export function YearInStampsScreen({ navigation }: RootStackProps<'YearInStamps'
           </Pressable>
           <Pressable
             onPress={() => navigation.goBack()}
+            accessibilityLabel="Close Year in Stamps"
             hitSlop={10}
             style={{
               width: 34, height: 34, borderRadius: 17,
