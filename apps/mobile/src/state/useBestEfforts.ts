@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
+import { isPlausibleEffort, resolveBestEfforts } from '../analytics/prProgression';
 import { useAuth } from './AuthContext';
-import { listBestEfforts, type BestEffort } from '../services/bestEfforts';
+import { listBestEffortHistory, listBestEfforts, type BestEffort } from '../services/bestEfforts';
 
 interface UseBestEffortsState {
   efforts: BestEffort[];
@@ -25,7 +26,17 @@ export function useBestEfforts(): UseBestEffortsState {
     try {
       const idToken = await getIdToken();
       const resp = await listBestEfforts(idToken);
-      setEfforts(resp.efforts ?? []);
+      const raw = resp.efforts ?? [];
+      if (raw.some((e) => !isPlausibleEffort(e))) {
+        try {
+          const hist = await listBestEffortHistory(idToken);
+          setEfforts(resolveBestEfforts(raw, hist.efforts));
+          return;
+        } catch {
+          // Fall through to plausible entries from /v1/best-efforts if history fails.
+        }
+      }
+      setEfforts(resolveBestEfforts(raw));
     } catch (e) {
       setError(e instanceof Error ? e : new Error(String(e)));
     } finally {

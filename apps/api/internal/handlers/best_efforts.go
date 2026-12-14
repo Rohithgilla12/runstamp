@@ -92,6 +92,7 @@ WHERE a.user_id = $1
   AND a.dupe_of IS NULL
   AND a.sport = 'run'
   AND abe.distance_m = $2
+  AND abe.time_seconds >= GREATEST(1, abe.distance_m / 10)
 ORDER BY abe.time_seconds ASC
 LIMIT 1`, userID, d.meters).Scan(&id, &elapsed, &startedAt)
 		if err != nil {
@@ -170,6 +171,7 @@ WHERE a.user_id = $1
   AND a.dupe_of IS NULL
   AND a.sport = 'run'
   AND abe.distance_m = ANY($2::int[])
+  AND abe.time_seconds >= GREATEST(1, abe.distance_m / 10)
 ORDER BY a.started_at ASC, abe.distance_m ASC`, userID, meters)
 	if err != nil {
 		return nil, err
@@ -181,6 +183,14 @@ ORDER BY a.started_at ASC, abe.distance_m ASC`, userID, meters)
 	})
 }
 
+func isPlausibleBestEffort(distanceM, timeSeconds int) bool {
+	minSeconds := distanceM / 10
+	if minSeconds < 1 {
+		minSeconds = 1
+	}
+	return timeSeconds >= minSeconds
+}
+
 func toHistoryEntries(rows []bestEffortHistoryRow) []bestEffortHistoryEntry {
 	labels := make(map[int]string, len(prDistances))
 	for _, d := range prDistances {
@@ -188,6 +198,9 @@ func toHistoryEntries(rows []bestEffortHistoryRow) []bestEffortHistoryEntry {
 	}
 	out := make([]bestEffortHistoryEntry, 0, len(rows))
 	for _, r := range rows {
+		if !isPlausibleBestEffort(r.distanceM, r.timeSeconds) {
+			continue
+		}
 		out = append(out, bestEffortHistoryEntry{
 			bestEffort: bestEffort{
 				DistanceM:   r.distanceM,

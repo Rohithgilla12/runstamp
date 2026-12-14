@@ -73,3 +73,40 @@ func TestComputeBestEfforts_GpsPlateauExcludesPausedTime(t *testing.T) {
 		t.Errorf("plateau 1K: want 240 (pause excluded), got %d", got[1000])
 	}
 }
+
+func TestComputeBestEfforts_RejectsCompressedTimestamps(t *testing.T) {
+	// Third-party HealthKit exports sometimes write all CLLocations in a tight
+	// loop (millisecond deltas across kilometres), which used to round to 0 s.
+	dist := []float64{0, 1000, 2000, 5000, 10000}
+	tm := []float64{0, 0.05, 0.1, 0.25, 0.4}
+	if got := ComputeBestEfforts(dist, tm); got != nil {
+		t.Errorf("compressed timestamps should yield nil, got %+v", got)
+	}
+}
+
+func TestComputeBestEfforts_SkipsGpsTeleportAndKeepsRealRun(t *testing.T) {
+	// Null-island / stale GPS jump of 50 km in 1 s at the start, followed by a
+	// normal 25:00 (1500 s) 5K run. Must compute 1K=300 and 5K=1500, never 0:00
+	// and never fabricate 10K/HM/Marathon from the teleport distance.
+	dist := []float64{0, 50000, 51000, 52000, 53000, 54000, 55000}
+	tm := []float64{0, 1, 301, 601, 901, 1201, 1501}
+	got := effortMap(ComputeBestEfforts(dist, tm))
+	if got[1000] != 300 {
+		t.Errorf("1K: want 300, got %d", got[1000])
+	}
+	if got[5000] != 1500 {
+		t.Errorf("5K: want 1500, got %d", got[5000])
+	}
+	if _, ok := got[10000]; ok {
+		t.Errorf("10K should not be fabricated from a GPS teleport, got %+v", got)
+	}
+}
+
+func TestComputeBestEfforts_RejectsImplausibleSpeed(t *testing.T) {
+	// 5K in 60 s (83.3 m/s) is physically impossible even when > 0.5 s.
+	dist := []float64{0, 1000, 2000, 3000, 4000, 5000}
+	tm := []float64{0, 12, 24, 36, 48, 60}
+	if got := ComputeBestEfforts(dist, tm); got != nil {
+		t.Errorf("implausible speed should yield nil, got %+v", got)
+	}
+}

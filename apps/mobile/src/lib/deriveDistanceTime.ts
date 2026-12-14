@@ -10,6 +10,8 @@ interface RoutePoint {
 }
 
 const EARTH_RADIUS_M = 6371000;
+const MAX_STEP_SPEED_MS = 15;
+const TELEPORT_MIN_M = 100;
 
 function haversineM(aLat: number, aLng: number, bLat: number, bLng: number): number {
   const toRad = Math.PI / 180;
@@ -24,29 +26,38 @@ function haversineM(aLat: number, aLng: number, bLat: number, bLng: number): num
 
 // Build aligned cumulative-distance (m) + elapsed-time (s) arrays from GPS
 // route points (assumed sorted by date). Distance is monotonic non-decreasing.
-// Returns null when there's no usable movement. Downsamples to <= maxPoints,
-// always keeping the final point so totals are preserved.
+// Returns null when there's no usable movement or timestamps are compressed.
+// Downsamples to <= maxPoints, always keeping the final point so totals are preserved.
 export function deriveDistanceTime(
   points: ReadonlyArray<RoutePoint>,
   maxPoints = 500,
 ): DistanceTimeSeries | null {
-  if (points.length < 2) return null;
-  const t0 = points[0].date.getTime();
+  const valid = points.filter(
+    (p) =>
+      Number.isFinite(p.latitude) &&
+      Number.isFinite(p.longitude) &&
+      Number.isFinite(p.date.getTime()),
+  );
+  if (valid.length < 2) return null;
+  const t0 = valid[0].date.getTime();
   const distanceM: number[] = [0];
   const timeSec: number[] = [0];
   let cum = 0;
-  for (let i = 1; i < points.length; i++) {
+  for (let i = 1; i < valid.length; i++) {
+    const dt = (valid[i].date.getTime() - valid[i - 1].date.getTime()) / 1000;
     const step = haversineM(
-      points[i - 1].latitude,
-      points[i - 1].longitude,
-      points[i].latitude,
-      points[i].longitude,
+      valid[i - 1].latitude,
+      valid[i - 1].longitude,
+      valid[i].latitude,
+      valid[i].longitude,
     );
-    if (step > 0) cum += step;
+    const isTeleport = step > TELEPORT_MIN_M && (dt <= 0 || step / dt > MAX_STEP_SPEED_MS);
+    if (step > 0 && !isTeleport) cum += step;
     distanceM.push(cum);
-    timeSec.push((points[i].date.getTime() - t0) / 1000);
+    timeSec.push((valid[i].date.getTime() - t0) / 1000);
   }
-  if (cum <= 0) return null;
+  const totalTime = timeSec[timeSec.length - 1];
+  if (cum <= 0 || totalTime <= 0 || cum / totalTime > MAX_STEP_SPEED_MS) return null;
   return downsample({ distanceM, timeSec }, maxPoints);
 }
 

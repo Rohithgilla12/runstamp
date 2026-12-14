@@ -4,7 +4,7 @@ import type { Activity } from '../../data/models';
 import { distUnit, fmtDistShort, fmtTime } from '../../lib/format';
 import { biggestMonth } from '../../analytics/volume';
 import { parseLocalDate } from '../../analytics/week';
-import { availableDistances, cityCode, cityRecords, effortsAt, PR_DISTANCES, runningBest, type CityRecord } from '../../analytics/prProgression';
+import { availableDistances, effortsAt, PR_DISTANCES, runningBest } from '../../analytics/prProgression';
 import { Card, SectionHeader } from '../../design/atoms';
 import { PrProgressionCard } from '../../design/charts/PrProgressionCard';
 import { useColors } from '../../design/theme';
@@ -14,7 +14,7 @@ import { useBestEfforts } from '../../state/useBestEfforts';
 import { useBestEffortHistory } from '../../state/useBestEffortHistory';
 import type { BestEffortHistoryEntry } from '../../services/bestEfforts';
 import { BestEffortRow } from './best-effort-row';
-import { formatRowDate, MONTH_NAMES } from './period';
+import { formatRowDate } from './period';
 
 const DEFAULT_DISTANCE_M = 10000;
 
@@ -45,7 +45,7 @@ function QuietLine() {
   const c = useColors();
   return (
     <TText style={{ fontSize: 12, lineHeight: 17, color: c.ink3 }}>
-      PR progression and records by city appear once your effort history syncs.
+      PR progression appears once your effort history syncs.
     </TText>
   );
 }
@@ -59,7 +59,7 @@ function Progression({ efforts, today }: { efforts: BestEffortHistoryEntry[]; to
   const label = PR_DISTANCES.find((d) => d.distanceM === distanceM)?.label ?? '';
   const atDistance = useMemo(() => effortsAt(efforts, distanceM), [efforts, distanceM]);
   const prs = useMemo(() => runningBest(efforts, distanceM), [efforts, distanceM]);
-  const cities = useMemo(() => cityRecords(efforts, distanceM), [efforts, distanceM]);
+  if (atDistance.length === 0 || prs.length === 0) return null;
 
   return (
     <>
@@ -67,7 +67,6 @@ function Progression({ efforts, today }: { efforts: BestEffortHistoryEntry[]; to
       <View style={{ marginTop: 10 }}>
         <PrProgressionCard label={label} efforts={atDistance} prs={prs} now={today} />
       </View>
-      {cities.length > 0 && <CityCard label={label} cities={cities} />}
     </>
   );
 }
@@ -95,51 +94,6 @@ function DistanceChips({ distances, selected, onSelect }: { distances: number[];
           </Pressable>
         );
       })}
-    </View>
-  );
-}
-
-function CityCard({ label, cities }: { label: string; cities: CityRecord[] }) {
-  const c = useColors();
-  return (
-    <Card style={{ backgroundColor: c.paper2, marginTop: 12, paddingVertical: 12 }}>
-      <TText variant="serifItalic" style={{ fontSize: 19, lineHeight: 22, color: c.ink, marginBottom: 4 }}>{label} by city</TText>
-      {cities.map((r, i) => {
-        const d = new Date(r.achievedAt);
-        return (
-          <View
-            key={`${r.city}|${r.country}`}
-            style={{
-              flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8,
-              borderTopWidth: i === 0 ? 0 : 1, borderTopColor: c.line,
-            }}
-          >
-            <Postmark code={cityCode(r.city)} />
-            <View style={{ flex: 1 }}>
-              <TText style={{ fontSize: 13, fontWeight: '500', color: c.ink }} numberOfLines={1}>{r.city}</TText>
-              <TText style={{ fontSize: 10.5, color: c.ink3, marginTop: 1 }}>
-                <TText variant="mono" style={{ fontSize: 10.5, color: c.ink3 }}>{r.efforts}</TText> {r.efforts === 1 ? 'run' : 'runs'} · best in{' '}
-                <TText variant="mono" style={{ fontSize: 10.5, color: c.ink3 }}>{MONTH_NAMES[d.getMonth()]} {d.getFullYear()}</TText>
-              </TText>
-            </View>
-            <TText variant="monoMedium" style={{ fontSize: 14, color: c.ink, letterSpacing: -0.3 }}>{fmtTime(r.timeSeconds)}</TText>
-          </View>
-        );
-      })}
-    </Card>
-  );
-}
-
-function Postmark({ code }: { code: string }) {
-  const c = useColors();
-  return (
-    <View
-      style={{
-        width: 34, height: 34, borderRadius: 17, borderWidth: 1.5, borderColor: c.ink2,
-        alignItems: 'center', justifyContent: 'center', opacity: 0.85, transform: [{ rotate: '-12deg' }],
-      }}
-    >
-      <TText variant="monoMedium" style={{ fontSize: 9, letterSpacing: 0.4, color: c.ink2 }}>{code}</TText>
     </View>
   );
 }
