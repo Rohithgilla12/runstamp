@@ -28,6 +28,7 @@ type mcpTokenResponse struct {
 	ID         string  `json:"id"`
 	Name       string  `json:"name"`
 	Prefix     string  `json:"prefix"`
+	Kind       string  `json:"kind"`
 	CreatedAt  string  `json:"createdAt"`
 	LastUsedAt *string `json:"lastUsedAt"`
 }
@@ -51,6 +52,7 @@ func toMcpTokenResponse(t *mcptokens.Token) mcpTokenResponse {
 		ID:        t.ID,
 		Name:      t.Name,
 		Prefix:    t.Prefix,
+		Kind:      string(t.Kind),
 		CreatedAt: t.CreatedAt.UTC().Format(time.RFC3339),
 	}
 	if t.LastUsedAt != nil {

@@ -67,8 +67,8 @@ func TestRepoLifecycle(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if tok.Prefix != secret[:12] || tok.LastUsedAt != nil {
-		t.Fatalf("token = %+v; want prefix %q and nil lastUsedAt", tok, secret[:12])
+	if tok.Prefix != secret[:12] || tok.LastUsedAt != nil || tok.Kind != KindPersonal {
+		t.Fatalf("token = %+v; want prefix %q, nil lastUsedAt, kind personal", tok, secret[:12])
 	}
 
 	got, err := repo.Resolve(ctx, secret)

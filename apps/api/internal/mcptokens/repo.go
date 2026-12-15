@@ -29,11 +29,19 @@ var (
 	ErrLimitReached = errors.New("mcptokens: token limit reached")
 )
 
+type Kind string
+
+const (
+	KindPersonal Kind = "personal"
+	KindOAuth    Kind = "oauth"
+)
+
 type Token struct {
 	ID         string
 	UserID     string
 	Name       string
 	Prefix     string
+	Kind       Kind
 	CreatedAt  time.Time
 	LastUsedAt *time.Time
 }
@@ -60,11 +68,11 @@ func hashSecret(secret string) []byte {
 	return sum[:]
 }
 
-const tokenColumns = `id, user_id, name, token_prefix, created_at, last_used_at`
+const tokenColumns = `id, user_id, name, token_prefix, kind, created_at, last_used_at`
 
 func scanToken(row pgx.Row) (*Token, error) {
 	var t Token
-	if err := row.Scan(&t.ID, &t.UserID, &t.Name, &t.Prefix, &t.CreatedAt, &t.LastUsedAt); err != nil {
+	if err := row.Scan(&t.ID, &t.UserID, &t.Name, &t.Prefix, &t.Kind, &t.CreatedAt, &t.LastUsedAt); err != nil {
 		return nil, err
 	}
 	return &t, nil
@@ -72,16 +80,40 @@ func scanToken(row pgx.Row) (*Token, error) {
 
 // Create returns the plaintext secret once; only its hash is stored.
 func (r *Repo) Create(ctx context.Context, userID, name string) (*Token, string, error) {
-	secret, err := newSecret()
-	if err != nil {
-		return nil, "", err
-	}
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return nil, "", fmt.Errorf("mcptokens: begin: %w", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
+	t, secret, err := insert(ctx, tx, userID, name, KindPersonal, nil)
+	if err != nil {
+		return nil, "", err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, "", fmt.Errorf("mcptokens: commit: %w", err)
+	}
+	return t, secret, nil
+}
+
+// CreateOAuthTx mints inside the caller's transaction so the token and the code exchange commit together.
+func (r *Repo) CreateOAuthTx(ctx context.Context, tx pgx.Tx, userID, name, clientID string) (*Token, string, error) {
+	return insert(ctx, tx, userID, name, KindOAuth, &clientID)
+}
+
+// RevokeTx deletes by id alone; the caller has already proven ownership.
+func (r *Repo) RevokeTx(ctx context.Context, tx pgx.Tx, id string) error {
+	if _, err := tx.Exec(ctx, `DELETE FROM mcp_tokens WHERE id = $1`, id); err != nil {
+		return fmt.Errorf("mcptokens: revoke: %w", err)
+	}
+	return nil
+}
+
+func insert(ctx context.Context, tx pgx.Tx, userID, name string, kind Kind, clientID *string) (*Token, string, error) {
+	secret, err := newSecret()
+	if err != nil {
+		return nil, "", err
+	}
 	// Lock the user row so two concurrent creates can't both pass the cap.
 	if _, err := tx.Exec(ctx, `SELECT 1 FROM users WHERE id = $1 FOR UPDATE`, userID); err != nil {
 		return nil, "", fmt.Errorf("mcptokens: lock user: %w", err)
@@ -94,14 +126,11 @@ func (r *Repo) Create(ctx context.Context, userID, name string) (*Token, string,
 		return nil, "", ErrLimitReached
 	}
 	t, err := scanToken(tx.QueryRow(ctx, `
-INSERT INTO mcp_tokens (user_id, name, token_hash, token_prefix)
-VALUES ($1, $2, $3, $4)
-RETURNING `+tokenColumns, userID, name, hashSecret(secret), secret[:displayPrefix]))
+INSERT INTO mcp_tokens (user_id, name, token_hash, token_prefix, kind, client_id)
+VALUES ($1, $2, $3, $4, $5, $6)
+RETURNING `+tokenColumns, userID, name, hashSecret(secret), secret[:displayPrefix], kind, clientID))
 	if err != nil {
 		return nil, "", fmt.Errorf("mcptokens: insert: %w", err)
-	}
-	if err := tx.Commit(ctx); err != nil {
-		return nil, "", fmt.Errorf("mcptokens: commit: %w", err)
 	}
 	return t, secret, nil
 }
