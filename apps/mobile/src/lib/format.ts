@@ -35,3 +35,11 @@ export function fmtDistShort(km: number, units: Units = 'km'): string {
 export function paceUnit(units: Units = 'km'): string {
   return units === 'mi' ? '/mi' : '/km';
 }
+
+/** `20261215-runstamp-export.zip`, dated in local time. */
+export function exportFilename(now: Date): string {
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}${m}${d}-runstamp-export.zip`;
+}
