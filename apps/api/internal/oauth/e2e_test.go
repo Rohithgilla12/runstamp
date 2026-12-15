@@ -181,7 +181,7 @@ func (b browser) poll(t *testing.T) status {
 
 func register(t *testing.T, base, name string) string {
 	t.Helper()
-	body := fmt.Sprintf(`{"client_name":%q,"redirect_uris":[%q],"token_endpoint_auth_method":"none","grant_types":["authorization_code"],"response_types":["code"]}`, name, callbackURL)
+	body := fmt.Sprintf(`{"client_name":%q,"redirect_uris":[%q],"token_endpoint_auth_method":"client_secret_post","grant_types":["authorization_code"],"response_types":["code"]}`, name, callbackURL)
 	out := decode[map[string]any](t, post(t, http.DefaultClient, base+"/oauth/register", "application/json", body), http.StatusCreated)
 	id, _ := out["client_id"].(string)
 	if !strings.HasPrefix(id, "rsc_") || out["client_name"] != name || out["token_endpoint_auth_method"] != "none" {
@@ -282,7 +282,7 @@ func TestRegisterRejectsBadMetadata(t *testing.T) {
 	s := newServer(t)
 	cases := map[string][2]string{
 		"invalid_redirect_uri":    {`{"client_name":"Runstamp e2e","redirect_uris":["http://evil.example/cb"]}`, "application/json"},
-		"invalid_client_metadata": {`{"client_name":"Runstamp e2e","redirect_uris":["https://ok.example/cb"],"token_endpoint_auth_method":"client_secret_post"}`, "application/json"},
+		"invalid_client_metadata": {`{"client_name":"Runstamp e2e","redirect_uris":["https://ok.example/cb"],"grant_types":["implicit"]}`, "application/json"},
 	}
 	for want, c := range cases {
 		out := decode[oauthErr](t, post(t, http.DefaultClient, s.base+"/oauth/register", c[1], c[0]), http.StatusBadRequest)

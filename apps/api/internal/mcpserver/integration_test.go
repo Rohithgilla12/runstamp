@@ -15,6 +15,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/Rohithgilla12/runstamp/apps/api/internal/mcptokens"
+	"github.com/Rohithgilla12/runstamp/apps/api/internal/stamps"
 )
 
 const (
@@ -63,6 +64,10 @@ func seedUser(t *testing.T, pool *pgxpool.Pool, firebaseUID string) string {
 
 func setup(t *testing.T) fixture {
 	pool := testPool(t)
+	// The server syncs the catalog at boot; stamps_earned rows need it present.
+	if err := stamps.Sync(context.Background(), pool); err != nil {
+		t.Fatalf("sync stamp catalog: %v", err)
+	}
 	alice := seedUser(t, pool, "mcpserver-test-alice")
 	bob := seedUser(t, pool, "mcpserver-test-bob")
 

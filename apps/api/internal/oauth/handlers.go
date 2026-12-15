@@ -104,11 +104,10 @@ func (h *Handler) serverMetadata(w http.ResponseWriter, _ *http.Request) {
 }
 
 type registerRequest struct {
-	ClientName              string   `json:"client_name"`
-	RedirectURIs            []string `json:"redirect_uris"`
-	TokenEndpointAuthMethod *string  `json:"token_endpoint_auth_method"`
-	GrantTypes              []string `json:"grant_types"`
-	ResponseTypes           []string `json:"response_types"`
+	ClientName    string   `json:"client_name"`
+	RedirectURIs  []string `json:"redirect_uris"`
+	GrantTypes    []string `json:"grant_types"`
+	ResponseTypes []string `json:"response_types"`
 }
 
 type registerResponse struct {
@@ -130,9 +129,6 @@ func (req *registerRequest) validate() (code, description string) {
 		if err := validateRedirectURI(uri); err != nil {
 			return "invalid_redirect_uri", err.Error()
 		}
-	}
-	if req.TokenEndpointAuthMethod != nil && *req.TokenEndpointAuthMethod != "none" {
-		return "invalid_client_metadata", `token_endpoint_auth_method must be "none"; this server registers public clients only`
 	}
 	if req.GrantTypes != nil && !slices.Contains(req.GrantTypes, "authorization_code") {
 		return "invalid_client_metadata", "grant_types must include authorization_code"
@@ -160,10 +156,11 @@ func (h *Handler) register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusCreated, registerResponse{
-		ClientID:                client.ID,
-		ClientIDIssuedAt:        client.CreatedAt.Unix(),
-		ClientName:              client.Name,
-		RedirectURIs:            client.RedirectURIs,
+		ClientID:         client.ID,
+		ClientIDIssuedAt: client.CreatedAt.Unix(),
+		ClientName:       client.Name,
+		RedirectURIs:     client.RedirectURIs,
+		// RFC 7591 §3.2.1 lets the server replace requested metadata; a client asking for a secret is registered public instead of refused.
 		TokenEndpointAuthMethod: "none",
 		GrantTypes:              []string{"authorization_code"},
 		ResponseTypes:           []string{"code"},
