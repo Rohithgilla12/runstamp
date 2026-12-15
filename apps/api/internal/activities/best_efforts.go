@@ -1,6 +1,13 @@
 package activities
 
-import "math"
+import (
+	"context"
+	"fmt"
+	"math"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+)
 
 // BestEffort is the fastest contiguous segment covering DistanceM, in seconds.
 type BestEffort struct {
@@ -19,9 +26,20 @@ const (
 	teleportMinM   = 50.0
 )
 
-// bestEffortDistances are the target PR distances (meters). Keep in sync with
-// the handler's prDistances and the profile PB distances.
-var bestEffortDistances = []int{1000, 1609, 5000, 10000, 21097, 42195}
+type PRDistance struct {
+	Meters int
+	Label  string
+}
+
+// PRDistances drive segment best efforts and PRs; keep in sync with the profile PB distances.
+var PRDistances = []PRDistance{
+	{1000, "1K"},
+	{1609, "1 mile"},
+	{5000, "5K"},
+	{10000, "10K"},
+	{21097, "Half marathon"},
+	{42195, "Marathon"},
+}
 
 // ComputeBestEfforts finds, for each target distance the run is long enough to
 // contain, the fastest contiguous segment covering exactly that distance.
@@ -34,8 +52,9 @@ func ComputeBestEfforts(distanceM, timeSec []float64) []BestEffort {
 		return nil
 	}
 	total := distanceM[n-1] - distanceM[0]
-	out := make([]BestEffort, 0, len(bestEffortDistances))
-	for _, target := range bestEffortDistances {
+	out := make([]BestEffort, 0, len(PRDistances))
+	for _, d := range PRDistances {
+		target := d.Meters
 		if total < float64(target) {
 			continue
 		}
@@ -117,4 +136,42 @@ func bestSegmentTime(distanceM, timeSec []float64, target float64) float64 {
 		i++
 	}
 	return best
+}
+
+type PersonalRecord struct {
+	PRDistance
+	TimeSeconds int
+	StartedAt   time.Time
+	ActivityID  string
+}
+
+// PersonalRecords skips distances with no plausible effort.
+func (r *Repository) PersonalRecords(ctx context.Context, userID string) ([]PersonalRecord, error) {
+	meters := make([]int32, len(PRDistances))
+	for i, d := range PRDistances {
+		meters[i] = int32(d.Meters)
+	}
+	rows, err := r.pool.Query(ctx, `
+SELECT DISTINCT ON (abe.distance_m) abe.distance_m, abe.time_seconds, a.started_at, a.id
+FROM activity_best_efforts abe
+JOIN activities a ON a.id = abe.activity_id
+WHERE a.user_id = $1
+  AND a.dupe_of IS NULL
+  AND a.sport = 'run'
+  AND abe.distance_m = ANY($2::int[])
+  AND abe.time_seconds >= GREATEST(1, abe.distance_m / 10)
+ORDER BY abe.distance_m ASC, abe.time_seconds ASC`, userID, meters)
+	if err != nil {
+		return nil, fmt.Errorf("activities: personal records: %w", err)
+	}
+	labels := make(map[int]string, len(PRDistances))
+	for _, d := range PRDistances {
+		labels[d.Meters] = d.Label
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (PersonalRecord, error) {
+		var pr PersonalRecord
+		err := row.Scan(&pr.Meters, &pr.TimeSeconds, &pr.StartedAt, &pr.ActivityID)
+		pr.Label = labels[pr.Meters]
+		return pr, err
+	})
 }
