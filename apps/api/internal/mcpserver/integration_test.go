@@ -95,7 +95,7 @@ VALUES ($1, $2, 'manual', 'mcp-b1', '2026-03-02T01:00:00Z', 1800, 5000, 'Bengalu
 	if err != nil {
 		t.Fatal(err)
 	}
-	srv := httptest.NewServer(Handler(pool, tokens, slog.New(slog.NewTextHandler(io.Discard, nil))))
+	srv := httptest.NewServer(Handler(pool, tokens, "", slog.New(slog.NewTextHandler(io.Discard, nil))))
 	t.Cleanup(srv.Close)
 	return fixture{url: srv.URL, aliceToken: aliceToken, bobToken: bobToken}
 }

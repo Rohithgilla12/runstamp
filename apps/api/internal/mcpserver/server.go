@@ -101,7 +101,8 @@ func NewServer(pool *pgxpool.Pool, log *slog.Logger) *mcp.Server {
 	return s
 }
 
-func Handler(pool *pgxpool.Pool, tokens *mcptokens.Repo, log *slog.Logger) http.Handler {
+// Handler's resourceMetadataURL tells a client without a token where OAuth discovery starts.
+func Handler(pool *pgxpool.Pool, tokens *mcptokens.Repo, resourceMetadataURL string, log *slog.Logger) http.Handler {
 	srv := NewServer(pool, log)
 	h := mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return srv }, &mcp.StreamableHTTPOptions{
 		Stateless:    true,
@@ -120,6 +121,7 @@ func Handler(pool *pgxpool.Pool, tokens *mcptokens.Repo, log *slog.Logger) http.
 	}
 	// Agent tokens live until revoked, so there is no expiration to carry.
 	return auth.RequireBearerToken(verify, &auth.RequireBearerTokenOptions{
+		ResourceMetadataURL:    resourceMetadataURL,
 		Scopes:                 []string{"read"},
 		AllowMissingExpiration: true,
 	})(h)
