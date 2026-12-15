@@ -2,11 +2,11 @@ package handlers
 
 import (
 	"context"
-	"errors"
 	"log/slog"
 	"net/http"
 	"time"
 
+	"github.com/Rohithgilla12/runstamp/apps/api/internal/activities"
 	"github.com/Rohithgilla12/runstamp/apps/api/internal/auth"
 	"github.com/Rohithgilla12/runstamp/apps/api/internal/users"
 	"github.com/jackc/pgx/v5"
@@ -36,20 +36,6 @@ type bestEffortsResponse struct {
 	Efforts []bestEffort `json:"efforts"`
 }
 
-// Each "distance" PR is the fastest activity that covered AT LEAST this
-// distance. Order matters for rendering — short → long.
-var prDistances = []struct {
-	meters int
-	label  string
-}{
-	{1000, "1K"},
-	{1609, "1 mile"},
-	{5000, "5K"},
-	{10000, "10K"},
-	{21097, "Half marathon"},
-	{42195, "Marathon"},
-}
-
 func (h *BestEffortsHandler) List(w http.ResponseWriter, r *http.Request) {
 	vt, ok := auth.FromContext(r.Context())
 	if !ok {
@@ -77,36 +63,19 @@ func (h *BestEffortsHandler) List(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *BestEffortsHandler) compute(ctx context.Context, userID string) ([]bestEffort, error) {
-	out := make([]bestEffort, 0, len(prDistances))
-	for _, d := range prDistances {
-		var (
-			id        string
-			elapsed   int
-			startedAt time.Time
-		)
-		err := h.Pool.QueryRow(ctx, `
-SELECT a.id, abe.time_seconds, a.started_at
-FROM activity_best_efforts abe
-JOIN activities a ON a.id = abe.activity_id
-WHERE a.user_id = $1
-  AND a.dupe_of IS NULL
-  AND a.sport = 'run'
-  AND abe.distance_m = $2
-ORDER BY abe.time_seconds ASC
-LIMIT 1`, userID, d.meters).Scan(&id, &elapsed, &startedAt)
-		if err != nil {
-			if errors.Is(err, pgx.ErrNoRows) {
-				continue
-			}
-			return nil, err
+	prs, err := activities.NewRepository(h.Pool).PersonalRecords(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]bestEffort, len(prs))
+	for i, pr := range prs {
+		out[i] = bestEffort{
+			DistanceM:   pr.Meters,
+			Label:       pr.Label,
+			TimeSeconds: pr.TimeSeconds,
+			AchievedAt:  pr.StartedAt.UTC().Format(time.RFC3339),
+			ActivityID:  pr.ActivityID,
 		}
-		out = append(out, bestEffort{
-			DistanceM:   d.meters,
-			Label:       d.label,
-			TimeSeconds: elapsed,
-			AchievedAt:  startedAt.UTC().Format(time.RFC3339),
-			ActivityID:  id,
-		})
 	}
 	return out, nil
 }
@@ -158,9 +127,9 @@ func (h *BestEffortsHandler) History(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *BestEffortsHandler) loadHistory(ctx context.Context, userID string) ([]bestEffortHistoryRow, error) {
-	meters := make([]int32, len(prDistances))
-	for i, d := range prDistances {
-		meters[i] = int32(d.meters)
+	meters := make([]int32, len(activities.PRDistances))
+	for i, d := range activities.PRDistances {
+		meters[i] = int32(d.Meters)
 	}
 	rows, err := h.Pool.Query(ctx, `
 SELECT a.id, abe.distance_m, abe.time_seconds, a.started_at, a.location_city, a.location_country
@@ -170,6 +139,7 @@ WHERE a.user_id = $1
   AND a.dupe_of IS NULL
   AND a.sport = 'run'
   AND abe.distance_m = ANY($2::int[])
+  AND abe.time_seconds >= GREATEST(1, abe.distance_m / 10)
 ORDER BY a.started_at ASC, abe.distance_m ASC`, userID, meters)
 	if err != nil {
 		return nil, err
@@ -181,13 +151,24 @@ ORDER BY a.started_at ASC, abe.distance_m ASC`, userID, meters)
 	})
 }
 
+func isPlausibleBestEffort(distanceM, timeSeconds int) bool {
+	minSeconds := distanceM / 10
+	if minSeconds < 1 {
+		minSeconds = 1
+	}
+	return timeSeconds >= minSeconds
+}
+
 func toHistoryEntries(rows []bestEffortHistoryRow) []bestEffortHistoryEntry {
-	labels := make(map[int]string, len(prDistances))
-	for _, d := range prDistances {
-		labels[d.meters] = d.label
+	labels := make(map[int]string, len(activities.PRDistances))
+	for _, d := range activities.PRDistances {
+		labels[d.Meters] = d.Label
 	}
 	out := make([]bestEffortHistoryEntry, 0, len(rows))
 	for _, r := range rows {
+		if !isPlausibleBestEffort(r.distanceM, r.timeSeconds) {
+			continue
+		}
 		out = append(out, bestEffortHistoryEntry{
 			bestEffort: bestEffort{
 				DistanceM:   r.distanceM,

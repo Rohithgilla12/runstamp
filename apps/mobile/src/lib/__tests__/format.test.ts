@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   distUnit,
+  exportFilename,
   fmtDist,
   fmtDistShort,
   fmtPace,
@@ -156,5 +157,12 @@ describe('paceUnit', () => {
 
   it("defaults to '/km' when no arg passed", () => {
     expect(paceUnit()).toBe('/km');
+  });
+});
+
+describe('exportFilename', () => {
+  it('prefixes a zero-padded local date', () => {
+    expect(exportFilename(new Date(2026, 0, 5, 23, 59))).toBe('20260105-runstamp-export.zip');
+    expect(exportFilename(new Date(2026, 11, 15, 0, 1))).toBe('20261215-runstamp-export.zip');
   });
 });

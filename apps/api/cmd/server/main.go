@@ -18,7 +18,6 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	chimiddleware "github.com/go-chi/chi/v5/middleware"
-	"github.com/go-chi/cors"
 
 	"github.com/Rohithgilla12/runstamp/apps/api/internal/activities"
 	"github.com/Rohithgilla12/runstamp/apps/api/internal/auth"
@@ -27,7 +26,10 @@ import (
 	"github.com/Rohithgilla12/runstamp/apps/api/internal/crypto"
 	"github.com/Rohithgilla12/runstamp/apps/api/internal/db"
 	"github.com/Rohithgilla12/runstamp/apps/api/internal/handlers"
+	"github.com/Rohithgilla12/runstamp/apps/api/internal/mcpserver"
+	"github.com/Rohithgilla12/runstamp/apps/api/internal/mcptokens"
 	"github.com/Rohithgilla12/runstamp/apps/api/internal/middleware"
+	"github.com/Rohithgilla12/runstamp/apps/api/internal/oauth"
 	"github.com/Rohithgilla12/runstamp/apps/api/internal/osm"
 	"github.com/Rohithgilla12/runstamp/apps/api/internal/places"
 	"github.com/Rohithgilla12/runstamp/apps/api/internal/privacy"
@@ -73,6 +75,7 @@ func main() {
 	}
 
 	usersRepo := users.NewRepo(pool)
+	mcpTokensRepo := mcptokens.NewRepo(pool)
 
 	isProd := os.Getenv("RUNSTAMP_ENV") == "production"
 
@@ -200,15 +203,13 @@ func main() {
 	r.Use(chimiddleware.RequestID)
 	r.Use(chimiddleware.Recoverer)
 	r.Use(middleware.Logger(log))
-	r.Use(cors.Handler(cors.Options{
-		AllowedOrigins:   cfg.AllowedOrigins,
-		AllowedMethods:   []string{"GET", "POST", "DELETE", "OPTIONS"},
-		AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type"},
-		AllowCredentials: false,
-		MaxAge:           300,
-	}))
+	r.Use(middleware.CORS(cfg.AllowedOrigins, oauth.OpenCORS))
 
 	r.Get("/healthz", handlers.Health(version))
+	// MCP for the user's own agents; personal or OAuth-minted agent tokens, not Firebase.
+	r.Handle("/mcp", mcpserver.Handler(pool, mcpTokensRepo, oauth.ResourceMetadataURL(cfg.PublicBaseURL), log))
+	oauthHandler := oauth.NewHandler(oauth.NewStore(pool, mcpTokensRepo), usersRepo, cfg.PublicBaseURL, log)
+	oauthHandler.PublicRoutes(r)
 	r.Route("/v1", func(r chi.Router) {
 		// All /strava routes — public legs (called by Strava itself or by
 		// the user's browser returning from the consent page) sit at the
@@ -255,10 +256,9 @@ func main() {
 			Log:       log,
 		}
 		exportHandler := &handlers.ExportHandler{
-			Activities: activitiesService,
-			Users:      usersRepo,
-			Stamps:     stampsRepo,
-			Log:        log,
+			Pool:  pool,
+			Users: usersRepo,
+			Log:   log,
 		}
 		bestEffortsHandler := &handlers.BestEffortsHandler{
 			Pool:  pool,
@@ -289,6 +289,12 @@ func main() {
 			Zones: privacy.NewRepo(pool, log),
 			Users: usersRepo,
 			Log:   log,
+		}
+		mcpTokensHandler := &handlers.McpTokensHandler{
+			Tokens:        mcpTokensRepo,
+			Users:         usersRepo,
+			PublicBaseURL: cfg.PublicBaseURL,
+			Log:           log,
 		}
 		coverageHandler := &handlers.CoverageHandler{
 			Repo:  coverage.NewRepo(pool),
@@ -332,6 +338,10 @@ func main() {
 			r.Post("/privacy-zones", privacyZonesHandler.Create)
 			r.Delete("/privacy-zones/{id}", privacyZonesHandler.Delete)
 			r.Get("/export.zip", exportHandler.ZipExport)
+			r.Get("/mcp/tokens", mcpTokensHandler.List)
+			r.Post("/mcp/tokens", mcpTokensHandler.Create)
+			r.Delete("/mcp/tokens/{id}", mcpTokensHandler.Delete)
+			oauthHandler.AppRoutes(r)
 		})
 	})
 

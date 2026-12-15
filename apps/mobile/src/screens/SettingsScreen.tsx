@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, Pressable, ScrollView, Share, View } from 'react-native';
+import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
@@ -8,6 +8,7 @@ import { fmtDist } from '../lib/format';
 import { Card, SectionHeader } from '../design/atoms';
 import { Icon } from '../design/Icon';
 import { SunMark } from '../design/SunMark';
+import { downloadExport, shareExport } from '../services/dataExport';
 import { TILE_STYLES } from '../services/mapTiles';
 import { useColors } from '../design/theme';
 import { Eyebrow, TText } from '../design/typography';
@@ -16,53 +17,47 @@ import { useAuth } from '../state/AuthContext';
 import { useAccount } from '../state/useAccount';
 import { profileUrl } from '../editor/share/profileUrl';
 import { useActivities } from '../state/useActivities';
-import { useStamps } from '../state/useStamps';
+import { useAgentTokens } from '../state/useAgentTokens';
+import { connectedLabel } from '../lib/agents';
 import type { RootStackParamList } from '../nav/types';
 import type { TabProps } from '../nav/types';
 import { LabeledInput, Row, ThemeSwatch, TileStyleSwatch } from './settings/bits';
+import { AgentsScreen } from './settings/agents-screen';
 import { ConnectionsScreen } from './settings/connections-screen';
 import { PrivacyScreen } from './settings/privacy-screen';
 import { ProfileScreen } from './settings/profile-screen';
 import { computeStreak, formatJoined, nextSurface, SURFACE_LABEL, type Sub } from './settings/helpers';
 import { STRAVA_ENABLED } from '../config/features';
 
-export function SettingsScreen(_props: TabProps<'Profile'>) {
+export function SettingsScreen({ route, navigation }: TabProps<'Profile'>) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const { units, setUnits, dark, setDark, setHasOnboarded, tileStyle, setTileStyle, defaultSurface, setDefaultSurface } = useAppState();
-  const { signOut, user } = useAuth();
+  const { signOut, user, getIdToken } = useAuth();
   const { activities } = useActivities();
-  const { earned } = useStamps();
   const { me, save: saveAccount } = useAccount();
+  const agents = useAgentTokens();
   const [exporting, setExporting] = useState(false);
 
   const handleExport = useCallback(async () => {
     if (exporting) return;
     setExporting(true);
     try {
-      // JSON-only for now. GPX zip needs each activity's stream — that's a
-      // backend endpoint (PRD §6.9), which is a follow-up. This export is
-      // honest at this layer: the JSON contains the data Runstamp has *on
-      // the client*, so the user can take it elsewhere today.
-      const payload = {
-        app: 'Runstamp',
-        version: '0.1.0',
-        exportedAt: new Date().toISOString(),
-        user: { firebaseUid: user?.uid, email: user?.email ?? null },
-        activities,
-        stamps: earned,
-      };
-      const json = JSON.stringify(payload, null, 2);
-      await Share.share({ message: json, title: 'Runstamp export' });
-    } catch (e) {
-      Alert.alert('Couldn’t export', e instanceof Error ? e.message : String(e));
+      await shareExport(await downloadExport(await getIdToken()));
+    } catch {
+      Alert.alert('Couldn’t export', 'The download didn’t finish. Try again in a minute.');
     } finally {
       setExporting(false);
     }
-  }, [exporting, activities, earned, user]);
+  }, [exporting, getIdToken]);
 
   const rootNav = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [sub, setSub] = useState<Sub>('main');
+  const approveCode = route.params?.approveCode;
+  useEffect(() => {
+    if (approveCode) setSub('agents');
+  }, [approveCode]);
+  const clearApproveCode = useCallback(() => navigation.setParams({ approveCode: undefined }), [navigation]);
   const [hrMax, setHrMax] = useState<string>('');
   const [hrResting, setHrResting] = useState<string>('');
   const [birthYear, setBirthYear] = useState<string>('');
@@ -129,6 +124,7 @@ export function SettingsScreen(_props: TabProps<'Profile'>) {
   if (sub === 'connections') return <ConnectionsScreen back={() => setSub('main')} />;
   if (sub === 'privacy') return <PrivacyScreen back={() => setSub('main')} />;
   if (sub === 'profile') return <ProfileScreen back={() => setSub('main')} />;
+  if (sub === 'agents') return <AgentsScreen back={() => setSub('main')} agents={agents} approveCode={approveCode} onApproveCodeTaken={clearApproveCode} />;
 
   return (
     <ScrollView
@@ -228,6 +224,12 @@ export function SettingsScreen(_props: TabProps<'Profile'>) {
           <Row icon={<Icon.share size={18} color={c.ink2} />} label="Connections" value={STRAVA_ENABLED ? 'Strava · Apple Health' : 'Apple Health'} onPress={() => setSub('connections')} />
           <Row icon={<Icon.privacy size={18} color={c.ink2} />} label="Privacy" value="200 m blur · on" onPress={() => setSub('privacy')} />
           <Row
+            icon={<Icon.bolt size={18} color={c.ink2} />}
+            label="AI agents"
+            value={agents.state.status === 'ready' ? connectedLabel(agents.state.tokens.length) : undefined}
+            onPress={() => setSub('agents')}
+          />
+          <Row
             icon={<Icon.ruler size={18} color={c.ink2} />}
             label="Units"
             value={units === 'km' ? 'Metric' : 'Imperial'}
@@ -271,7 +273,7 @@ export function SettingsScreen(_props: TabProps<'Profile'>) {
           <Row
             icon={<Icon.download size={18} color={c.ink2} />}
             label="Export data"
-            value={exporting ? 'Preparing…' : 'JSON · share'}
+            value={exporting ? 'Preparing…' : 'ZIP · everything'}
             onPress={handleExport}
           />
           <Row icon={<Icon.github size={18} color={c.ink2} />} label="View source" value="github.com/gilla/runstamp" chevron />

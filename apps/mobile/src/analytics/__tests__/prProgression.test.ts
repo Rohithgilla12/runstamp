@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { availableDistances, cityCode, cityRecords, runningBest, type DatedEffort } from '../prProgression';
+import { availableDistances, cityCode, cityRecords, isPlausibleEffort, resolveBestEfforts, runningBest, type DatedEffort } from '../prProgression';
 
 function effort(achievedAt: string, timeSeconds: number, city = 'Hyderabad', distanceM = 10000, country = 'India'): DatedEffort {
   return { distanceM, timeSeconds, achievedAt: `${achievedAt}T06:00:00Z`, activityId: `${achievedAt}-${distanceM}`, city, country };
@@ -26,6 +26,45 @@ describe('runningBest', () => {
 
   it('ignores efforts at other distances', () => {
     expect(runningBest([effort('2025-01-05', 1200, 'Goa', 5000)], 10000)).toEqual([]);
+  });
+
+  it('drops 0:00 and implausible efforts so PR progression stays real', () => {
+    const steps = runningBest(
+      [
+        effort('2023-07-01', 2700, 'Karimnagar', 5000),
+        effort('2023-07-15', 0, 'Karimnagar', 5000),
+        effort('2024-09-16', 120, 'Hyderabad', 5000),
+        effort('2025-02-01', 1431, 'Bengaluru', 5000),
+      ],
+      5000,
+    );
+    expect(steps.map((s) => s.timeSeconds)).toEqual([2700, 1431]);
+  });
+});
+
+describe('isPlausibleEffort & resolveBestEfforts', () => {
+  it('flags 0:00 and sub-100s/km efforts as implausible', () => {
+    expect(isPlausibleEffort({ distanceM: 5000, timeSeconds: 0 })).toBe(false);
+    expect(isPlausibleEffort({ distanceM: 5000, timeSeconds: 499 })).toBe(false);
+    expect(isPlausibleEffort({ distanceM: 5000, timeSeconds: 1431 })).toBe(true);
+  });
+
+  it('heals 0:00 best-efforts using valid history entries', () => {
+    const resolved = resolveBestEfforts(
+      [
+        { distanceM: 5000, label: '5K', timeSeconds: 0, achievedAt: '2024-09-16T00:00:00Z', activityId: 'bad' },
+      ],
+      [
+        effort('2024-09-16', 0, 'Hyderabad', 5000),
+        effort('2025-02-01', 1431, 'Bengaluru', 5000),
+        effort('2025-03-01', 1530, 'Mumbai', 5000),
+        effort('2025-04-01', 3000, 'Delhi', 10000),
+      ],
+    );
+    expect(resolved).toEqual([
+      { distanceM: 5000, label: '5K', timeSeconds: 1431, achievedAt: '2025-02-01T06:00:00Z', activityId: '2025-02-01-5000' },
+      { distanceM: 10000, label: '10K', timeSeconds: 3000, achievedAt: '2025-04-01T06:00:00Z', activityId: '2025-04-01-10000' },
+    ]);
   });
 });
 

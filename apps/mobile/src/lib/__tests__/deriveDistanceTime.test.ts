@@ -36,4 +36,23 @@ describe('deriveDistanceTime', () => {
     expect(r.distanceM.length).toBeLessThanOrEqual(101);
     expect(r.timeSec[r.timeSec.length - 1]).toBe(999); // last sample kept
   });
+
+  it('returns null when route timestamps are compressed (< 1s across km)', () => {
+    const pts = Array.from({ length: 50 }, (_, i) => pt(0, i * 0.001, i * 0.001));
+    expect(deriveDistanceTime(pts)).toBeNull();
+  });
+
+  it('ignores a GPS teleport spike at the start of a route', () => {
+    const pts = [
+      pt(0, 0, 0),
+      pt(17.4, 78.4, 1),
+      pt(17.4, 78.401, 31),
+      pt(17.4, 78.402, 61),
+    ];
+    const r = deriveDistanceTime(pts)!;
+    expect(r).not.toBeNull();
+    expect(r.distanceM[1]).toBe(0);
+    expect(r.distanceM[3]).toBeGreaterThan(180);
+    expect(r.distanceM[3]).toBeLessThan(250);
+  });
 });

@@ -1,11 +1,13 @@
+import type { BestEffort } from '../services/bestEfforts';
+
 /** PR distances the backend tracks, with the short labels the chips use. */
 export const PR_DISTANCES = [
-  { distanceM: 1000, label: '1K' },
-  { distanceM: 1609, label: 'Mile' },
-  { distanceM: 5000, label: '5K' },
-  { distanceM: 10000, label: '10K' },
-  { distanceM: 21097, label: 'Half' },
-  { distanceM: 42195, label: 'Full' },
+  { distanceM: 1000, label: '1K', fullLabel: '1K' },
+  { distanceM: 1609, label: 'Mile', fullLabel: '1 mile' },
+  { distanceM: 5000, label: '5K', fullLabel: '5K' },
+  { distanceM: 10000, label: '10K', fullLabel: '10K' },
+  { distanceM: 21097, label: 'Half', fullLabel: 'Half marathon' },
+  { distanceM: 42195, label: 'Full', fullLabel: 'Marathon' },
 ] as const;
 
 export interface DatedEffort {
@@ -28,16 +30,26 @@ export interface CityRecord {
   efforts: number;
 }
 
-const byTime = (a: DatedEffort, b: DatedEffort) => Date.parse(a.achievedAt) - Date.parse(b.achievedAt);
-
-/** Efforts at one distance, oldest first. */
-export function effortsAt<T extends DatedEffort>(efforts: readonly T[], distanceM: number): T[] {
-  return efforts.filter((e) => e.distanceM === distanceM).sort(byTime);
+/**
+ * Rejects 0:00 and physically impossible efforts (> 10 m/s average running pace,
+ * faster than 1:40/km) caused by corrupt route timestamps or GPS teleports.
+ */
+export function isPlausibleEffort(effort: { distanceM: number; timeSeconds: number }): boolean {
+  if (!Number.isFinite(effort.distanceM) || !Number.isFinite(effort.timeSeconds)) return false;
+  if (effort.distanceM <= 0) return false;
+  return effort.timeSeconds >= Math.max(1, Math.floor(effort.distanceM / 10));
 }
 
-/** PR distances that have at least one effort, in PR_DISTANCES order. */
+const byTime = (a: DatedEffort, b: DatedEffort) => Date.parse(a.achievedAt) - Date.parse(b.achievedAt);
+
+/** Plausible efforts at one distance, oldest first. */
+export function effortsAt<T extends DatedEffort>(efforts: readonly T[], distanceM: number): T[] {
+  return efforts.filter((e) => e.distanceM === distanceM && isPlausibleEffort(e)).sort(byTime);
+}
+
+/** PR distances that have at least one plausible effort, in PR_DISTANCES order. */
 export function availableDistances(efforts: readonly DatedEffort[]): number[] {
-  const present = new Set(efforts.map((e) => e.distanceM));
+  const present = new Set(efforts.filter(isPlausibleEffort).map((e) => e.distanceM));
   return PR_DISTANCES.filter((d) => present.has(d.distanceM)).map((d) => d.distanceM);
 }
 
@@ -52,6 +64,37 @@ export function runningBest<T extends DatedEffort>(efforts: readonly T[], distan
     }
   }
   return out;
+}
+
+/**
+ * Merges `/v1/best-efforts` with `/v1/best-efforts/history`, dropping any 0:00
+ * or implausible entries and filling each PR distance with the fastest valid
+ * effort from either source.
+ */
+export function resolveBestEfforts(
+  efforts: readonly BestEffort[],
+  history: readonly (DatedEffort & { label?: string })[] = [],
+): BestEffort[] {
+  const bestByDist = new Map<number, BestEffort>();
+  const consider = (e: BestEffort) => {
+    if (!isPlausibleEffort(e)) return;
+    const prev = bestByDist.get(e.distanceM);
+    if (!prev || e.timeSeconds < prev.timeSeconds) {
+      bestByDist.set(e.distanceM, e);
+    }
+  };
+  for (const e of efforts) consider(e);
+  for (const h of history) {
+    const fallbackLabel = PR_DISTANCES.find((d) => d.distanceM === h.distanceM)?.fullLabel ?? '';
+    consider({
+      distanceM: h.distanceM,
+      label: h.label || fallbackLabel,
+      timeSeconds: h.timeSeconds,
+      achievedAt: h.achievedAt,
+      activityId: h.activityId,
+    });
+  }
+  return PR_DISTANCES.map((d) => bestByDist.get(d.distanceM)).filter((e): e is BestEffort => e !== undefined);
 }
 
 /** Best effort per city at a distance, fastest first; efforts without a city are left out. */

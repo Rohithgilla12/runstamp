@@ -36,3 +36,15 @@ func TestToHistoryEntriesEmptyIsJSONArray(t *testing.T) {
 		t.Fatalf("body = %s; want {\"efforts\":[]}", body)
 	}
 }
+
+func TestToHistoryEntriesDropsZeroAndImplausibleEfforts(t *testing.T) {
+	rows := []bestEffortHistoryRow{
+		{activityID: "bad-zero", distanceM: 5000, timeSeconds: 0, startedAt: time.Date(2024, 9, 16, 0, 0, 0, 0, time.UTC)},
+		{activityID: "bad-fast", distanceM: 5000, timeSeconds: 120, startedAt: time.Date(2024, 9, 17, 0, 0, 0, 0, time.UTC)},
+		{activityID: "good", distanceM: 5000, timeSeconds: 1431, startedAt: time.Date(2025, 1, 5, 0, 0, 0, 0, time.UTC)},
+	}
+	got := toHistoryEntries(rows)
+	if len(got) != 1 || got[0].ActivityID != "good" {
+		t.Fatalf("got %+v; want only activity good", got)
+	}
+}
