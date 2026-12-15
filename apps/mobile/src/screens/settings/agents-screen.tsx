@@ -322,11 +322,14 @@ function ApprovalPanel({ approval, atCap, now, onInput, onDecision, onClose }: {
       <View style={panel}>
         <View>
           <Eyebrow style={{ color: c.accent }}>WANTS TO READ YOUR RUNS</Eyebrow>
-          <TText variant="serif" style={{ fontSize: 24, lineHeight: 28, letterSpacing: -0.4, color: c.ink, marginTop: 6 }}>{request.clientName}</TText>
+          <TText variant="serif" style={{ fontSize: 24, lineHeight: 28, letterSpacing: -0.4, color: c.ink, marginTop: 6 }}>{request.redirectHost}</TText>
           <TText variant="mono" style={{ fontSize: 11, color: c.ink3, marginTop: 6 }}>
-            Returns to {request.redirectHost} · {requestedLabel(request.createdAt, now)}
+            Calls itself “{request.clientName}” · {requestedLabel(request.createdAt, now)}
           </TText>
         </View>
+        <TText style={{ fontSize: 13, color: c.ink2, lineHeight: 18 }}>
+          Access goes to whoever runs {request.redirectHost}. Agents pick their own names, so check the address, not the name.
+        </TText>
         <TText style={{ fontSize: 13, color: c.ink2, lineHeight: 18 }}>
           Only approve a code shown on your own screen right now.
         </TText>

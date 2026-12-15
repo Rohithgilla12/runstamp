@@ -70,7 +70,7 @@ func newServer(t *testing.T) server {
 	}
 	t.Cleanup(func() {
 		_, _ = pool.Exec(context.Background(), `DELETE FROM users WHERE id = $1`, userID)
-		_, _ = pool.Exec(context.Background(), `DELETE FROM oauth_clients WHERE client_name LIKE 'Runstamp e2e%'`)
+		_, _ = pool.Exec(context.Background(), `DELETE FROM oauth_clients WHERE client_name LIKE 'Agent e2e%'`)
 	})
 
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
@@ -281,8 +281,8 @@ func TestCORS(t *testing.T) {
 func TestRegisterRejectsBadMetadata(t *testing.T) {
 	s := newServer(t)
 	cases := map[string][2]string{
-		"invalid_redirect_uri":    {`{"client_name":"Runstamp e2e","redirect_uris":["http://evil.example/cb"]}`, "application/json"},
-		"invalid_client_metadata": {`{"client_name":"Runstamp e2e","redirect_uris":["https://ok.example/cb"],"grant_types":["implicit"]}`, "application/json"},
+		"invalid_redirect_uri":    {`{"client_name":"Agent e2e","redirect_uris":["http://evil.example/cb"]}`, "application/json"},
+		"invalid_client_metadata": {`{"client_name":"Agent e2e","redirect_uris":["https://ok.example/cb"],"grant_types":["implicit"]}`, "application/json"},
 	}
 	for want, c := range cases {
 		out := decode[oauthErr](t, post(t, http.DefaultClient, s.base+"/oauth/register", c[1], c[0]), http.StatusBadRequest)
@@ -298,7 +298,7 @@ func TestRegisterRejectsBadMetadata(t *testing.T) {
 
 func TestAuthorizeRejections(t *testing.T) {
 	s := newServer(t)
-	clientID := register(t, s.base, "Runstamp e2e rejections")
+	clientID := register(t, s.base, "Agent e2e rejections")
 	client := noRedirects(nil)
 
 	// With an untrusted client or redirect URI the browser must stay on our page.
@@ -315,7 +315,8 @@ func TestAuthorizeRejections(t *testing.T) {
 		}
 	}
 
-	redirects := map[string]struct {
+	// Bad parameters from a trusted client also stay on our page: any registrant's redirect must not become an open redirector.
+	badParams := map[string]struct {
 		override url.Values
 		want     string
 	}{
@@ -324,21 +325,21 @@ func TestAuthorizeRejections(t *testing.T) {
 		"plain pkce":         {url.Values{"code_challenge_method": {"plain"}}, "invalid_request"},
 		"malformed pkce":     {url.Values{"code_challenge": {"tooshort"}}, "invalid_request"},
 		"someone else's api": {url.Values{"resource": {"https://other.example/mcp"}}, "invalid_target"},
+		"oversized scope":    {url.Values{"scope": {strings.Repeat("read ", 100)}}, "invalid_scope"},
 	}
-	for name, c := range redirects {
+	for name, c := range badParams {
 		res := get(t, client, authorizeURL(s.base, clientID, c.override))
+		body, _ := io.ReadAll(res.Body)
 		res.Body.Close()
-		loc, _ := url.Parse(res.Header.Get("Location"))
-		if res.StatusCode != http.StatusFound || !strings.HasPrefix(loc.String(), callbackURL+"?") ||
-			loc.Query().Get("error") != c.want || loc.Query().Get("state") != "st-123" || loc.Query().Get("code") != "" {
-			t.Errorf("%s: status %d, Location %q; want a redirect to the callback with error=%s and the state", name, res.StatusCode, loc, c.want)
+		if res.StatusCode != http.StatusBadRequest || res.Header.Get("Location") != "" || len(res.Cookies()) != 0 || !strings.Contains(string(body), c.want) {
+			t.Errorf("%s: status %d, Location %q, %d cookies; want a 400 page naming %s", name, res.StatusCode, res.Header.Get("Location"), len(res.Cookies()), c.want)
 		}
 	}
 }
 
 func TestAuthorizePageAndDenial(t *testing.T) {
 	s := newServer(t)
-	clientID := register(t, s.base, "Runstamp e2e <b>denied</b>")
+	clientID := register(t, s.base, "Agent e2e <b>denied</b>")
 	b := openAuthorizePage(t, authorizeURL(s.base, clientID, nil))
 
 	csp := b.header.Get("Content-Security-Policy")
@@ -393,7 +394,7 @@ func TestAuthorizePageAndDenial(t *testing.T) {
 func TestConnectWithSDKClient(t *testing.T) {
 	s := newServer(t)
 	ctx := context.Background()
-	const name = "Runstamp e2e agent"
+	const name = "Agent e2e agent"
 	var usedCode string
 
 	approveOnPhone := func(_ context.Context, args *sdkauth.AuthorizationArgs) (*sdkauth.AuthorizationResult, error) {
@@ -511,7 +512,7 @@ func TestConnectWithSDKClient(t *testing.T) {
 
 func TestTokenEndpoint(t *testing.T) {
 	s := newServer(t)
-	clientID := register(t, s.base, "Runstamp e2e token")
+	clientID := register(t, s.base, "Agent e2e token")
 	b := openAuthorizePage(t, authorizeURL(s.base, clientID, nil))
 	decode[map[string]string](t, post(t, http.DefaultClient, s.base+"/v1/oauth/requests/"+b.userCode+"/approve", "application/json", ""), http.StatusOK)
 	loc, _ := url.Parse(b.poll(t).Redirect)

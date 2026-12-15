@@ -45,6 +45,14 @@ func isCode(err error, code string) bool {
 }
 
 func (s *Store) RegisterClient(ctx context.Context, name string, redirectURIs []string) (*Client, error) {
+	// Registration is unauthenticated, so clients that never minted a token and have no live request don't outlive a day.
+	if _, err := s.pool.Exec(ctx, `
+DELETE FROM oauth_clients c
+WHERE c.created_at < now() - make_interval(secs => $1)
+  AND NOT EXISTS (SELECT 1 FROM mcp_tokens t WHERE t.client_id = c.client_id)
+  AND NOT EXISTS (SELECT 1 FROM oauth_requests r WHERE r.client_id = c.client_id AND r.expires_at > now())`, purgeAfter.Seconds()); err != nil {
+		return nil, fmt.Errorf("oauth: purge clients: %w", err)
+	}
 	suffix, err := randomToken(18)
 	if err != nil {
 		return nil, err

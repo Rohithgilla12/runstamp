@@ -29,6 +29,7 @@ const (
 	maxRedirectURIs   = 5
 	maxRedirectURILen = 2000
 	maxStateLen       = 2000
+	maxScopeLen       = 200
 
 	// No 0/O or 1/I, so a code read off one screen and typed on another can't be misread.
 	userCodeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
@@ -190,7 +191,8 @@ func validateRedirectURI(raw string) error {
 
 func clientName(raw string) string {
 	name := strings.TrimSpace(raw)
-	if name == "" {
+	// Names are self-chosen by unauthenticated registrants; never let one pose as Runstamp itself.
+	if name == "" || strings.Contains(strings.ToLower(name), "runstamp") {
 		return defaultClientName
 	}
 	return truncateRunes(name, maxClientName)

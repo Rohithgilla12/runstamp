@@ -290,3 +290,37 @@ func TestCreateRequestPurgesLongExpired(t *testing.T) {
 		t.Fatalf("surviving requests = %v; want only the one expired under a day ago (%s)", ids, recent.ID)
 	}
 }
+
+func TestRegisterClientPurgesAbandonedClients(t *testing.T) {
+	f := newStoreFixture(t, "oauth-test-client-purge")
+	ctx := context.Background()
+	reg := func(name string) *Client {
+		c, err := f.store.RegisterClient(ctx, name, []string{testRedirect})
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() {
+			_, _ = f.pool.Exec(context.Background(), `DELETE FROM oauth_clients WHERE client_id = $1`, c.ID)
+		})
+		return c
+	}
+	abandoned, withToken, inFlight := reg("Abandoned"), reg("Has token"), reg("In flight")
+	f.exec(t, `UPDATE oauth_clients SET created_at = now() - interval '25 hours' WHERE client_id = ANY($1)`,
+		[]string{abandoned.ID, withToken.ID, inFlight.ID})
+	f.exec(t, `INSERT INTO mcp_tokens (user_id, name, token_hash, token_prefix, kind, client_id) VALUES ($1, 'x', $2, 'rsk_x', 'oauth', $3)`,
+		f.user, []byte("purge-test-hash"), withToken.ID)
+	if _, _, err := f.store.CreateRequest(ctx, inFlight, testRedirect, s256(testVerifier), "", Scope); err != nil {
+		t.Fatal(err)
+	}
+
+	reg("Trigger")
+
+	if _, err := f.store.Client(ctx, abandoned.ID); !errors.Is(err, ErrNotFound) {
+		t.Errorf("abandoned client err = %v; want it purged", err)
+	}
+	for _, c := range []*Client{withToken, inFlight} {
+		if _, err := f.store.Client(ctx, c.ID); err != nil {
+			t.Errorf("client %q purged: %v; want it kept", c.Name, err)
+		}
+	}
+}

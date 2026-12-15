@@ -203,7 +203,7 @@ func (h *Handler) renderError(w http.ResponseWriter, status int, title, detail s
 	_ = pages.ExecuteTemplate(w, "error", errorPage{Title: title, Detail: detail})
 }
 
-// authorizeParams checks everything after the client and redirect URI are trusted; its error goes back on the redirect.
+// authorizeParams checks everything after the client and redirect URI are trusted.
 func (h *Handler) authorizeParams(q url.Values) (code, description string) {
 	switch {
 	case q.Get("response_type") != "code":
@@ -216,6 +216,8 @@ func (h *Handler) authorizeParams(q url.Values) (code, description string) {
 		return "invalid_request", "code_challenge must be a base64url SHA-256 digest"
 	case len(q.Get("state")) > maxStateLen:
 		return "invalid_request", "state is too long"
+	case len(q.Get("scope")) > maxScopeLen:
+		return "invalid_scope", "scope is too long"
 	case q.Has("resource") && q.Get("resource") != h.resource():
 		return "invalid_target", "resource must be " + h.resource()
 	}
@@ -242,12 +244,9 @@ func (h *Handler) authorize(w http.ResponseWriter, r *http.Request) {
 			"The address this agent asked to return to is not one it registered.")
 		return
 	}
+	// Anyone can register a client with any https redirect, so redirecting with an error here would be an open redirector (RFC 9700 §4.11.2).
 	if code, description := h.authorizeParams(q); code != "" {
-		params := url.Values{"error": {code}, "error_description": {description}, "iss": {h.base}}
-		if q.Has("state") {
-			params.Set("state", q.Get("state"))
-		}
-		http.Redirect(w, r, redirectWith(redirectURI, params), http.StatusFound)
+		h.renderError(w, http.StatusBadRequest, "Can't connect", "The agent sent a request Runstamp can't accept ("+code+": "+description+"). Remove the connection in your agent and add it again.")
 		return
 	}
 

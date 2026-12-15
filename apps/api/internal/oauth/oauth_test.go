@@ -130,6 +130,11 @@ func TestClientName(t *testing.T) {
 	if got := clientName("  Claude  "); got != "Claude" {
 		t.Errorf("clientName = %q; want Claude", got)
 	}
+	for _, spoof := range []string{"Runstamp", "Runstamp Official", "runSTAMP app"} {
+		if got := clientName(spoof); got != defaultClientName {
+			t.Errorf("clientName(%q) = %q; want %q", spoof, got, defaultClientName)
+		}
+	}
 	if got := clientName(strings.Repeat("é", 80)); got != strings.Repeat("é", maxClientName) {
 		t.Errorf("long name kept %d runes; want %d", len([]rune(got)), maxClientName)
 	}
