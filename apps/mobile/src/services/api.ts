@@ -10,7 +10,7 @@
  * zero and makes the helpers trivially unit-testable.
  *
  * On HTTP 401, `apiFetch` throws `UnauthorizedError`; other non-OK
- * responses throw a plain `Error` with the status and response body.
+ * responses throw an `ApiError` carrying the status and response body.
  */
 
 import Constants from 'expo-constants';
@@ -51,6 +51,21 @@ export class UnauthorizedError extends Error {
   }
 }
 
+export class ApiError extends Error {
+  constructor(readonly status: number, body: string) {
+    super(`API request failed (${status}): ${body}`);
+    this.name = 'ApiError';
+  }
+}
+
+export function apiUrl(path: string): string {
+  return `${getBaseUrl()}${path}`;
+}
+
+export function authHeader(idToken: string | null | undefined): Record<string, string> {
+  return idToken ? { Authorization: `Bearer ${idToken}` } : {};
+}
+
 export interface ApiFetchOptions extends RequestInit {
   idToken?: string | null;
 }
@@ -59,9 +74,6 @@ export async function apiFetch(
   path: string,
   { idToken, headers: callerHeaders, ...init }: ApiFetchOptions = {}
 ): Promise<Response> {
-  const base = getBaseUrl();
-  const url = `${base}${path}`;
-
   const headers = new Headers(callerHeaders as HeadersInit | undefined);
   headers.set('Accept', 'application/json');
 
@@ -69,11 +81,9 @@ export async function apiFetch(
     headers.set('Content-Type', 'application/json');
   }
 
-  if (idToken) {
-    headers.set('Authorization', `Bearer ${idToken}`);
-  }
+  for (const [k, v] of Object.entries(authHeader(idToken))) headers.set(k, v);
 
-  const response = await fetch(url, { ...init, headers });
+  const response = await fetch(apiUrl(path), { ...init, headers });
 
   if (response.status === 401) {
     throw new UnauthorizedError();
@@ -81,7 +91,7 @@ export async function apiFetch(
 
   if (!response.ok) {
     const body = await response.text().catch(() => '');
-    throw new Error(`API request failed (${response.status}): ${body}`);
+    throw new ApiError(response.status, body);
   }
 
   return response;
