@@ -51,3 +51,40 @@ export function mcpJsonConfig(mcpUrl: string, secret: string): string {
   };
   return JSON.stringify(config, null, 2);
 }
+
+export const APPROVAL_CODE_LENGTH = 8;
+// Mirrors the server's alphabet: no 0/O or 1/I.
+const APPROVAL_CODE_CHARS = /[^ABCDEFGHJKLMNPQRSTUVWXYZ23456789]/g;
+
+/** The eight code characters from whatever was typed or pasted, or null when it isn't a whole code. */
+export function normalizeApprovalCode(input: string): string | null {
+  const typed = input.toUpperCase().replace(/[\s-]/g, '');
+  if (typed.length !== APPROVAL_CODE_LENGTH || typed.replace(APPROVAL_CODE_CHARS, '') !== typed) return null;
+  return typed;
+}
+
+/** As-you-type display: uppercase, invalid characters dropped, `XXXX-XXXX`. */
+export function formatApprovalCode(input: string): string {
+  const typed = input.toUpperCase().replace(APPROVAL_CODE_CHARS, '').slice(0, APPROVAL_CODE_LENGTH);
+  return typed.length > 4 ? `${typed.slice(0, 4)}-${typed.slice(4)}` : typed;
+}
+
+/** The code carried by a `runstamp://agents/approve?code=XXXXXXXX` link, or null for any other URL. */
+export function approvalCodeFromUrl(url: string): string | null {
+  const match = /^runstamp:\/\/agents\/approve\/?\?([^#]*)/.exec(url);
+  if (!match) return null;
+  for (const pair of match[1].split('&')) {
+    const [key, value = ''] = pair.split('=');
+    if (key !== 'code') continue;
+    try {
+      return normalizeApprovalCode(decodeURIComponent(value));
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+export function requestedLabel(createdAt: string, now: Date): string {
+  return `Requested ${relativeTime(createdAt, now)}`;
+}

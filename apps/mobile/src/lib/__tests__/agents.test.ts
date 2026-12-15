@@ -2,12 +2,16 @@ import { describe, expect, it } from 'vitest';
 
 import {
   agentName,
+  approvalCodeFromUrl,
   claudeCodeCommand,
   connectedLabel,
   DEFAULT_AGENT_NAME,
+  formatApprovalCode,
   lastUsedLabel,
   mcpJsonConfig,
+  normalizeApprovalCode,
   relativeTime,
+  requestedLabel,
   shortDate,
 } from '../agents';
 
@@ -83,5 +87,68 @@ describe('snippets', () => {
         runstamp: { type: 'http', url, headers: { Authorization: 'Bearer rsk_abc123' } },
       },
     });
+  });
+});
+
+describe('normalizeApprovalCode', () => {
+  it('accepts a code with or without the dash, in any case, with stray spaces', () => {
+    expect(normalizeApprovalCode('ABCD2345')).toBe('ABCD2345');
+    expect(normalizeApprovalCode('abcd-2345')).toBe('ABCD2345');
+    expect(normalizeApprovalCode(' abcd 2345 ')).toBe('ABCD2345');
+  });
+
+  it('rejects a partial code, an overlong one, and letters the alphabet leaves out', () => {
+    expect(normalizeApprovalCode('ABCD234')).toBeNull();
+    expect(normalizeApprovalCode('ABCD23456')).toBeNull();
+    expect(normalizeApprovalCode('ABCD234O')).toBeNull();
+    expect(normalizeApprovalCode('ABCD2341')).toBeNull();
+    expect(normalizeApprovalCode('ABCD_345')).toBeNull();
+    expect(normalizeApprovalCode('')).toBeNull();
+  });
+});
+
+describe('formatApprovalCode', () => {
+  it('uppercases and adds the dash once the fifth character arrives', () => {
+    expect(formatApprovalCode('abcd')).toBe('ABCD');
+    expect(formatApprovalCode('abcd2')).toBe('ABCD-2');
+    expect(formatApprovalCode('abcd2345')).toBe('ABCD-2345');
+  });
+
+  it('is stable on its own output, so the dash can be deleted through', () => {
+    expect(formatApprovalCode('ABCD-2345')).toBe('ABCD-2345');
+    expect(formatApprovalCode('ABCD-')).toBe('ABCD');
+  });
+
+  it('drops characters outside the alphabet and anything past eight', () => {
+    expect(formatApprovalCode('a0b1c!d')).toBe('ABCD');
+    expect(formatApprovalCode('ABCD2345XYZ')).toBe('ABCD-2345');
+  });
+
+  it('round-trips through normalizeApprovalCode', () => {
+    expect(normalizeApprovalCode(formatApprovalCode('wz9cgltc'))).toBe('WZ9CGLTC');
+  });
+});
+
+describe('approvalCodeFromUrl', () => {
+  it('reads the code from the approve link the authorize page shows', () => {
+    expect(approvalCodeFromUrl('runstamp://agents/approve?code=WZ9CGLTC')).toBe('WZ9CGLTC');
+    expect(approvalCodeFromUrl('runstamp://agents/approve?code=wz9c-gltc')).toBe('WZ9CGLTC');
+    expect(approvalCodeFromUrl('runstamp://agents/approve/?src=web&code=WZ9CGLTC')).toBe('WZ9CGLTC');
+  });
+
+  it('ignores other links and malformed codes', () => {
+    expect(approvalCodeFromUrl('runstamp://strava/connected')).toBeNull();
+    expect(approvalCodeFromUrl('runstamp://agents/approve')).toBeNull();
+    expect(approvalCodeFromUrl('runstamp://agents/approve?code=SHORT')).toBeNull();
+    expect(approvalCodeFromUrl('runstamp://agents/approve?code=%E0%A4%A')).toBeNull();
+    expect(approvalCodeFromUrl('https://evil.example/agents/approve?code=WZ9CGLTC')).toBeNull();
+    expect(approvalCodeFromUrl('runstamp://agents/approved?code=WZ9CGLTC')).toBeNull();
+  });
+});
+
+describe('requestedLabel', () => {
+  it('prefixes the relative time', () => {
+    expect(requestedLabel(ago(3 * MIN), now)).toBe('Requested 3 min ago');
+    expect(requestedLabel(ago(10_000), now)).toBe('Requested just now');
   });
 });
