@@ -260,10 +260,9 @@ func main() {
 			Log:       log,
 		}
 		exportHandler := &handlers.ExportHandler{
-			Activities: activitiesService,
-			Users:      usersRepo,
-			Stamps:     stampsRepo,
-			Log:        log,
+			Pool:  pool,
+			Users: usersRepo,
+			Log:   log,
 		}
 		bestEffortsHandler := &handlers.BestEffortsHandler{
 			Pool:  pool,
