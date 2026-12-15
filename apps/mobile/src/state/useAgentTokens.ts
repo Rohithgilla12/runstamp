@@ -2,10 +2,13 @@ import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from './AuthContext';
 import {
   createAgentToken,
+  decideAgentApproval,
   listAgentTokens,
+  lookupAgentApproval,
   revokeAgentToken,
   type AgentToken,
   type CreatedAgentToken,
+  type PendingApproval,
 } from '../services/agentTokens';
 
 export type AgentTokensState =
@@ -18,6 +21,8 @@ export interface AgentTokens {
   refresh: () => Promise<void>;
   create: (name: string) => Promise<CreatedAgentToken>;
   revoke: (id: string) => Promise<void>;
+  lookupApproval: (code: string) => Promise<PendingApproval>;
+  decideApproval: (code: string, decision: 'approve' | 'deny') => Promise<void>;
 }
 
 export function useAgentTokens(): AgentTokens {
@@ -47,5 +52,15 @@ export function useAgentTokens(): AgentTokens {
     setState((s) => (s.status === 'ready' ? { status: 'ready', tokens: s.tokens.filter((t) => t.id !== id) } : s));
   }, [getIdToken]);
 
-  return { state, refresh, create, revoke };
+  const lookupApproval = useCallback(
+    async (code: string) => lookupAgentApproval(await getIdToken(), code),
+    [getIdToken],
+  );
+
+  const decideApproval = useCallback(
+    async (code: string, decision: 'approve' | 'deny') => decideAgentApproval(await getIdToken(), code, decision),
+    [getIdToken],
+  );
+
+  return { state, refresh, create, revoke, lookupApproval, decideApproval };
 }
