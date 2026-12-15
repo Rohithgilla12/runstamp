@@ -11,7 +11,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgerrcode"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -121,6 +123,10 @@ func (r *Repo) List(ctx context.Context, userID string) ([]Token, error) {
 // Delete reports ErrNotFound for foreign ids so they never leak across users.
 func (r *Repo) Delete(ctx context.Context, userID, id string) error {
 	tag, err := r.pool.Exec(ctx, `DELETE FROM mcp_tokens WHERE id = $1 AND user_id = $2`, id, userID)
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == pgerrcode.InvalidTextRepresentation {
+		return ErrNotFound
+	}
 	if err != nil {
 		return fmt.Errorf("mcptokens: delete: %w", err)
 	}

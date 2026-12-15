@@ -87,6 +87,9 @@ func TestRepoLifecycle(t *testing.T) {
 	if err := repo.Delete(ctx, bob, tok.ID); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("Delete by another user err = %v; want ErrNotFound", err)
 	}
+	if err := repo.Delete(ctx, alice, "not-a-uuid"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("Delete(malformed id) err = %v; want ErrNotFound", err)
+	}
 	if err := repo.Delete(ctx, alice, tok.ID); err != nil {
 		t.Fatal(err)
 	}

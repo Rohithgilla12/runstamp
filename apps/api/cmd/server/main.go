@@ -27,6 +27,7 @@ import (
 	"github.com/Rohithgilla12/runstamp/apps/api/internal/crypto"
 	"github.com/Rohithgilla12/runstamp/apps/api/internal/db"
 	"github.com/Rohithgilla12/runstamp/apps/api/internal/handlers"
+	"github.com/Rohithgilla12/runstamp/apps/api/internal/mcptokens"
 	"github.com/Rohithgilla12/runstamp/apps/api/internal/middleware"
 	"github.com/Rohithgilla12/runstamp/apps/api/internal/osm"
 	"github.com/Rohithgilla12/runstamp/apps/api/internal/places"
@@ -73,6 +74,7 @@ func main() {
 	}
 
 	usersRepo := users.NewRepo(pool)
+	mcpTokensRepo := mcptokens.NewRepo(pool)
 
 	isProd := os.Getenv("RUNSTAMP_ENV") == "production"
 
@@ -290,6 +292,12 @@ func main() {
 			Users: usersRepo,
 			Log:   log,
 		}
+		mcpTokensHandler := &handlers.McpTokensHandler{
+			Tokens:        mcpTokensRepo,
+			Users:         usersRepo,
+			PublicBaseURL: cfg.PublicBaseURL,
+			Log:           log,
+		}
 		coverageHandler := &handlers.CoverageHandler{
 			Repo:  coverage.NewRepo(pool),
 			Users: usersRepo,
@@ -332,6 +340,9 @@ func main() {
 			r.Post("/privacy-zones", privacyZonesHandler.Create)
 			r.Delete("/privacy-zones/{id}", privacyZonesHandler.Delete)
 			r.Get("/export.zip", exportHandler.ZipExport)
+			r.Get("/mcp/tokens", mcpTokensHandler.List)
+			r.Post("/mcp/tokens", mcpTokensHandler.Create)
+			r.Delete("/mcp/tokens/{id}", mcpTokensHandler.Delete)
 		})
 	})
 
