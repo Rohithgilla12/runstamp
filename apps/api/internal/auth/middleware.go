@@ -50,9 +50,14 @@ func RequireFirebaseAuth(verifier *Verifier, log *slog.Logger) func(http.Handler
 				return
 			}
 
-			next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), contextKey{}, vt)))
+			next.ServeHTTP(w, r.WithContext(NewContext(r.Context(), vt)))
 		})
 	}
+}
+
+// NewContext is the write side of FromContext; tests use it to stand in for a verified Firebase caller.
+func NewContext(ctx context.Context, vt *VerifiedToken) context.Context {
+	return context.WithValue(ctx, contextKey{}, vt)
 }
 
 // FromContext retrieves the VerifiedToken stored by RequireFirebaseAuth.
