@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, Pressable, ScrollView, Share, View } from 'react-native';
+import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
@@ -8,6 +8,7 @@ import { fmtDist } from '../lib/format';
 import { Card, SectionHeader } from '../design/atoms';
 import { Icon } from '../design/Icon';
 import { SunMark } from '../design/SunMark';
+import { downloadExport, shareExport } from '../services/dataExport';
 import { TILE_STYLES } from '../services/mapTiles';
 import { useColors } from '../design/theme';
 import { Eyebrow, TText } from '../design/typography';
@@ -16,7 +17,6 @@ import { useAuth } from '../state/AuthContext';
 import { useAccount } from '../state/useAccount';
 import { profileUrl } from '../editor/share/profileUrl';
 import { useActivities } from '../state/useActivities';
-import { useStamps } from '../state/useStamps';
 import type { RootStackParamList } from '../nav/types';
 import type { TabProps } from '../nav/types';
 import { LabeledInput, Row, ThemeSwatch, TileStyleSwatch } from './settings/bits';
@@ -30,9 +30,8 @@ export function SettingsScreen(_props: TabProps<'Profile'>) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const { units, setUnits, dark, setDark, setHasOnboarded, tileStyle, setTileStyle, defaultSurface, setDefaultSurface } = useAppState();
-  const { signOut, user } = useAuth();
+  const { signOut, user, getIdToken } = useAuth();
   const { activities } = useActivities();
-  const { earned } = useStamps();
   const { me, save: saveAccount } = useAccount();
   const [exporting, setExporting] = useState(false);
 
@@ -40,26 +39,13 @@ export function SettingsScreen(_props: TabProps<'Profile'>) {
     if (exporting) return;
     setExporting(true);
     try {
-      // JSON-only for now. GPX zip needs each activity's stream — that's a
-      // backend endpoint (PRD §6.9), which is a follow-up. This export is
-      // honest at this layer: the JSON contains the data Runstamp has *on
-      // the client*, so the user can take it elsewhere today.
-      const payload = {
-        app: 'Runstamp',
-        version: '0.1.0',
-        exportedAt: new Date().toISOString(),
-        user: { firebaseUid: user?.uid, email: user?.email ?? null },
-        activities,
-        stamps: earned,
-      };
-      const json = JSON.stringify(payload, null, 2);
-      await Share.share({ message: json, title: 'Runstamp export' });
-    } catch (e) {
-      Alert.alert('Couldn’t export', e instanceof Error ? e.message : String(e));
+      await shareExport(await downloadExport(await getIdToken()));
+    } catch {
+      Alert.alert('Couldn’t export', 'The download didn’t finish. Try again in a minute.');
     } finally {
       setExporting(false);
     }
-  }, [exporting, activities, earned, user]);
+  }, [exporting, getIdToken]);
 
   const rootNav = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [sub, setSub] = useState<Sub>('main');
@@ -271,7 +257,7 @@ export function SettingsScreen(_props: TabProps<'Profile'>) {
           <Row
             icon={<Icon.download size={18} color={c.ink2} />}
             label="Export data"
-            value={exporting ? 'Preparing…' : 'JSON · share'}
+            value={exporting ? 'Preparing…' : 'ZIP · everything'}
             onPress={handleExport}
           />
           <Row icon={<Icon.github size={18} color={c.ink2} />} label="View source" value="github.com/gilla/runstamp" chevron />
