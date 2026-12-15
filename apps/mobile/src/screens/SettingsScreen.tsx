@@ -29,7 +29,7 @@ import { ProfileScreen } from './settings/profile-screen';
 import { computeStreak, formatJoined, nextSurface, SURFACE_LABEL, type Sub } from './settings/helpers';
 import { STRAVA_ENABLED } from '../config/features';
 
-export function SettingsScreen(_props: TabProps<'Profile'>) {
+export function SettingsScreen({ route, navigation }: TabProps<'Profile'>) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const { units, setUnits, dark, setDark, setHasOnboarded, tileStyle, setTileStyle, defaultSurface, setDefaultSurface } = useAppState();
@@ -53,6 +53,11 @@ export function SettingsScreen(_props: TabProps<'Profile'>) {
 
   const rootNav = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [sub, setSub] = useState<Sub>('main');
+  const approveCode = route.params?.approveCode;
+  useEffect(() => {
+    if (approveCode) setSub('agents');
+  }, [approveCode]);
+  const clearApproveCode = useCallback(() => navigation.setParams({ approveCode: undefined }), [navigation]);
   const [hrMax, setHrMax] = useState<string>('');
   const [hrResting, setHrResting] = useState<string>('');
   const [birthYear, setBirthYear] = useState<string>('');
@@ -119,7 +124,7 @@ export function SettingsScreen(_props: TabProps<'Profile'>) {
   if (sub === 'connections') return <ConnectionsScreen back={() => setSub('main')} />;
   if (sub === 'privacy') return <PrivacyScreen back={() => setSub('main')} />;
   if (sub === 'profile') return <ProfileScreen back={() => setSub('main')} />;
-  if (sub === 'agents') return <AgentsScreen back={() => setSub('main')} agents={agents} />;
+  if (sub === 'agents') return <AgentsScreen back={() => setSub('main')} agents={agents} approveCode={approveCode} onApproveCodeTaken={clearApproveCode} />;
 
   return (
     <ScrollView

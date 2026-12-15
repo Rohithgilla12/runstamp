@@ -31,6 +31,7 @@ import { YearInStampsScreen } from '../screens/YearInStampsScreen';
 import { HealthRunsScreen } from '../screens/HealthRunsScreen';
 import { StrengthScreen } from '../screens/StrengthScreen';
 import { RoutineScreen } from '../screens/RoutineScreen';
+import { useAgentApprovalLink } from '../state/useAgentApprovalLink';
 import { useStampNotificationTap } from '../state/useStampNotificationTap';
 import type { RootStackParamList, TabParamList } from './types';
 
@@ -82,6 +83,7 @@ function TabsNavigator() {
 
 export function RootNavigator() {
   useStampNotificationTap();
+  useAgentApprovalLink();
   return (
     <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: 'transparent' } }}>
       <Stack.Screen name="Tabs"         component={TabsNavigator} />

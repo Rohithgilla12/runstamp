@@ -1,9 +1,9 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { NativeBottomTabScreenProps } from '@bottom-tabs/react-navigation';
-import type { CompositeScreenProps } from '@react-navigation/native';
+import type { CompositeScreenProps, NavigatorScreenParams } from '@react-navigation/native';
 
 export type RootStackParamList = {
-  Tabs: undefined;
+  Tabs: NavigatorScreenParams<TabParamList> | undefined;
   Onboarding: undefined;
   Activity: { id: string };
   Activities: undefined;
@@ -19,7 +19,7 @@ export type TabParamList = {
   Home: undefined;
   Stats: undefined;
   Places: undefined;
-  Profile: undefined;
+  Profile: { approveCode?: string } | undefined;
 };
 
 export type RootStackProps<T extends keyof RootStackParamList> = NativeStackScreenProps<RootStackParamList, T>;
