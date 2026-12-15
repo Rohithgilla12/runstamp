@@ -17,9 +17,12 @@ import { useAuth } from '../state/AuthContext';
 import { useAccount } from '../state/useAccount';
 import { profileUrl } from '../editor/share/profileUrl';
 import { useActivities } from '../state/useActivities';
+import { useAgentTokens } from '../state/useAgentTokens';
+import { connectedLabel } from '../lib/agents';
 import type { RootStackParamList } from '../nav/types';
 import type { TabProps } from '../nav/types';
 import { LabeledInput, Row, ThemeSwatch, TileStyleSwatch } from './settings/bits';
+import { AgentsScreen } from './settings/agents-screen';
 import { ConnectionsScreen } from './settings/connections-screen';
 import { PrivacyScreen } from './settings/privacy-screen';
 import { ProfileScreen } from './settings/profile-screen';
@@ -33,6 +36,7 @@ export function SettingsScreen(_props: TabProps<'Profile'>) {
   const { signOut, user, getIdToken } = useAuth();
   const { activities } = useActivities();
   const { me, save: saveAccount } = useAccount();
+  const agents = useAgentTokens();
   const [exporting, setExporting] = useState(false);
 
   const handleExport = useCallback(async () => {
@@ -115,6 +119,7 @@ export function SettingsScreen(_props: TabProps<'Profile'>) {
   if (sub === 'connections') return <ConnectionsScreen back={() => setSub('main')} />;
   if (sub === 'privacy') return <PrivacyScreen back={() => setSub('main')} />;
   if (sub === 'profile') return <ProfileScreen back={() => setSub('main')} />;
+  if (sub === 'agents') return <AgentsScreen back={() => setSub('main')} agents={agents} />;
 
   return (
     <ScrollView
@@ -213,6 +218,12 @@ export function SettingsScreen(_props: TabProps<'Profile'>) {
           />
           <Row icon={<Icon.share size={18} color={c.ink2} />} label="Connections" value={STRAVA_ENABLED ? 'Strava · Apple Health' : 'Apple Health'} onPress={() => setSub('connections')} />
           <Row icon={<Icon.privacy size={18} color={c.ink2} />} label="Privacy" value="200 m blur · on" onPress={() => setSub('privacy')} />
+          <Row
+            icon={<Icon.bolt size={18} color={c.ink2} />}
+            label="AI agents"
+            value={agents.state.status === 'ready' ? connectedLabel(agents.state.tokens.length) : undefined}
+            onPress={() => setSub('agents')}
+          />
           <Row
             icon={<Icon.ruler size={18} color={c.ink2} />}
             label="Units"

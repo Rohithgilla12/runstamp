@@ -1,6 +1,6 @@
 import type { DefaultSurface } from '../../state/AppState';
 
-export type Sub = 'main' | 'connections' | 'privacy' | 'profile';
+export type Sub = 'main' | 'connections' | 'privacy' | 'profile' | 'agents';
 
 // Default-share cycle. Tapping the Settings row rotates through these.
 // Order is sized by what most runners reach for first (Story → square → feed).
