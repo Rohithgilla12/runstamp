@@ -27,6 +27,7 @@ import (
 	"github.com/Rohithgilla12/runstamp/apps/api/internal/crypto"
 	"github.com/Rohithgilla12/runstamp/apps/api/internal/db"
 	"github.com/Rohithgilla12/runstamp/apps/api/internal/handlers"
+	"github.com/Rohithgilla12/runstamp/apps/api/internal/mcpserver"
 	"github.com/Rohithgilla12/runstamp/apps/api/internal/mcptokens"
 	"github.com/Rohithgilla12/runstamp/apps/api/internal/middleware"
 	"github.com/Rohithgilla12/runstamp/apps/api/internal/osm"
@@ -211,6 +212,8 @@ func main() {
 	}))
 
 	r.Get("/healthz", handlers.Health(version))
+	// MCP for the user's own agents; personal agent tokens, not Firebase.
+	r.Handle("/mcp", mcpserver.Handler(pool, mcpTokensRepo, log))
 	r.Route("/v1", func(r chi.Router) {
 		// All /strava routes — public legs (called by Strava itself or by
 		// the user's browser returning from the consent page) sit at the
